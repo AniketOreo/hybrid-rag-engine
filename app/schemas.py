@@ -1,8 +1,14 @@
 """Pydantic models shared by the ingest pipeline and the API."""
-from pydantic import BaseModel, Field, model_validator
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from app.filters import FilterValue, validate_filters
 
 DOC_ID_PATTERN = r"^[a-z0-9][a-z0-9_-]{0,63}$"
 BREADCRUMB_SEP = " › "
+
+Mode = Literal["dense", "hybrid", "hybrid_rerank"]
 
 
 class Document(BaseModel):
@@ -60,3 +66,54 @@ class IngestResponse(BaseModel):
     embedded: int = Field(description="chunks sent to Gemini; unchanged chunks reuse vectors")
     corpus_version: int
     doc_ids: list[str]
+
+
+class Hit(BaseModel):
+    """One retrieved chunk. `score` depends on the stage: cosine (dense), BM25 (sparse),
+    RRF (hybrid; rank-based, not a 0-1 similarity) or reranker score (Phase 5)."""
+    chunk_id: str
+    doc_id: str
+    source: str
+    category: str
+    title: str
+    heading_path: list[str]
+    text: str
+    score: float
+    rank: int
+    prev_rank: int | None = None
+
+    @property
+    def breadcrumb(self) -> str:
+        return BREADCRUMB_SEP.join(self.heading_path) or self.title
+
+
+class RetrievalResult(BaseModel):
+    question: str
+    mode: Mode
+    filters: dict[str, FilterValue] | None = None
+    final: list[Hit]
+    candidates: list[Hit]
+    dense_hits: list[Hit] | None = None     # debug only: the two branches before fusion
+    sparse_hits: list[Hit] | None = None
+    timings: dict[str, float]               # milliseconds
+    notes: list[str] = Field(default_factory=list)
+    query_vector: list[float] | None = Field(default=None, exclude=True)  # reused by the cache
+
+
+class SearchRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    mode: Mode = "hybrid"
+    filters: dict[str, FilterValue] | None = None
+    debug: bool = False
+
+    @field_validator("question")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("question must not be blank")
+        return v.strip()
+
+    @field_validator("filters")
+    @classmethod
+    def _known_filters(cls, v):
+        return validate_filters(v)

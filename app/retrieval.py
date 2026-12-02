@@ -1,0 +1,64 @@
+"""retrieve(): the single retrieval path used by the API, the eval harness and the demo.
+
+Modes
+  dense          dense search, top candidates_k -> first final_k
+  hybrid         Qdrant RRF fusion of dense + BM25, top candidates_k -> first final_k
+  hybrid_rerank  hybrid candidates, then the FlashRank reranker picks final_k (Phase 5)
+"""
+from __future__ import annotations
+
+from time import perf_counter
+
+from app.filters import build_filter
+from app.schemas import Mode, RetrievalResult
+from app.services import Services
+from app.sparse import encode_query
+from app.store import dense_search, hybrid_search, sparse_search
+
+
+def _ms(start: float) -> float:
+    return round((perf_counter() - start) * 1000, 1)
+
+
+def retrieve(question: str, mode: Mode = "hybrid", filters: dict | None = None, *,
+             services: Services, debug: bool = False,
+             query_vector: list[float] | None = None) -> RetrievalResult:
+    """Pass query_vector to reuse an embedding already made (the cache lookup does this)."""
+    s, qdrant = services.settings, services.qdrant
+    if mode == "hybrid_rerank" and getattr(services, "reranker", None) is None:
+        raise ValueError("mode 'hybrid_rerank' needs the reranker, which arrives in Phase 5")
+    flt = build_filter(filters)
+    timings: dict[str, float] = {}
+    notes: list[str] = []
+    started = perf_counter()
+
+    if query_vector is None:
+        t = perf_counter()
+        query_vector = services.llm.embed([question], "RETRIEVAL_QUERY")[0]
+        timings["embed_ms"] = _ms(t)
+    sparse = encode_query(question)
+
+    t = perf_counter()
+    if mode == "dense":
+        candidates = dense_search(qdrant, s, query_vector, flt, s.candidates_k)
+    elif not sparse.indices:
+        notes.append("question has no searchable keywords; used dense search only")
+        candidates = dense_search(qdrant, s, query_vector, flt, s.candidates_k)
+    else:
+        candidates = hybrid_search(qdrant, s, query_vector, sparse, flt, s.candidates_k)
+    timings["retrieve_ms"] = _ms(t)
+
+    final = candidates[:s.final_k]
+
+    dense_hits = sparse_hits = None
+    if debug:  # the two branches before fusion, for the "show the work" trace
+        t = perf_counter()
+        dense_hits = dense_search(qdrant, s, query_vector, flt, s.candidates_k)
+        sparse_hits = sparse_search(qdrant, s, sparse, flt, s.candidates_k)
+        timings["debug_ms"] = _ms(t)
+
+    timings["total_ms"] = _ms(started)
+    return RetrievalResult(question=question, mode=mode, filters=filters, final=final,
+                           candidates=candidates, dense_hits=dense_hits,
+                           sparse_hits=sparse_hits, timings=timings, notes=notes,
+                           query_vector=query_vector)

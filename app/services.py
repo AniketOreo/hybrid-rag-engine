@@ -15,6 +15,7 @@ class Services:
     settings: Settings
     qdrant: QdrantClient
     llm: Embedder
+    reranker: object | None = None   # FlashRank, added in Phase 5
 
 
 def build_services(settings: Settings | None = None) -> Services:

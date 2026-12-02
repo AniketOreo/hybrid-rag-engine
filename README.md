@@ -9,7 +9,26 @@ A FastAPI microservice that answers questions from your own documents with groun
 
 It's built without LangChain, LangGraph, or LlamaIndex.
 
-> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion), Phase 3 (BM25 sparse vectors).
+> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion), Phase 3 (BM25 sparse vectors), Phase 4 (hybrid retrieval with RRF).
+
+## Retrieval
+
+`app/retrieval.py` has one function, `retrieve(question, mode, filters)`. The API, the evaluation harness and the demo all call it, so the reported metrics describe exactly what users get.
+
+| mode | what happens |
+|------|--------------|
+| `dense` | Gemini embedding search, top 25 → first 5 |
+| `hybrid` | dense + BM25 fused with Reciprocal Rank Fusion in Qdrant, top 25 → first 5 |
+| `hybrid_rerank` | hybrid top 25 → FlashRank picks the best 5 (Phase 5) |
+
+- **RRF:** the textbook formula `1/(60 + rank)` with ranks starting at 1. Qdrant counts positions from 0 and defaults to `k=2`, so the query passes `k=61`. A test checks that Qdrant's fused scores match a plain-Python reference (`app/rrf.py`).
+- **Filters:** `{"category": "api"}` or `{"doc_id": ["errors", "retries"]}`. Only `category`, `source` and `doc_id` are allowed. The filter is applied to each prefetch, so filtered searches still fill all 25 candidate slots.
+- **Debug:** `debug: true` also returns the dense and BM25 lists from before fusion, plus stage timings.
+
+```powershell
+Invoke-RestMethod -Method Post http://localhost:8000/search -ContentType "application/json" `
+  -Body '{"question": "Which plan includes SSO?", "filters": {"category": "billing"}, "debug": true}'
+```
 
 ## Ingestion
 

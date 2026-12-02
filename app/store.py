@@ -4,10 +4,12 @@ from __future__ import annotations
 from qdrant_client import QdrantClient, models
 
 from app.config import Settings
-from app.schemas import Chunk
+from app.rrf import qdrant_rrf_k
+from app.schemas import Chunk, Hit
 
 META_POINT_ID = 1
 UPSERT_BATCH = 64
+HIT_FIELDS = ["doc_id", "source", "category", "title", "heading_path", "text"]
 
 
 def make_client(s: Settings) -> QdrantClient:
@@ -114,3 +116,49 @@ def bump_corpus_version(client: QdrantClient, s: Settings) -> int:
     version = int(get_meta(client, s).get("corpus_version", 0)) + 1
     set_meta(client, s, corpus_version=version)
     return version
+
+
+# ---------------------------------------------------------------- search
+
+def hits_from_points(points) -> list[Hit]:
+    return [Hit(**{k: (p.payload or {}).get(k) for k in HIT_FIELDS}, chunk_id=str(p.id),
+                score=float(p.score), rank=i)
+            for i, p in enumerate(points, start=1)]
+
+
+def dense_search(client: QdrantClient, s: Settings, vector: list[float],
+                 flt: models.Filter | None, limit: int) -> list[Hit]:
+    res = client.query_points(s.collection, query=vector, using="dense", query_filter=flt,
+                              limit=limit, with_payload=HIT_FIELDS)
+    return hits_from_points(res.points)
+
+
+def sparse_search(client: QdrantClient, s: Settings, sparse: models.SparseVector,
+                  flt: models.Filter | None, limit: int) -> list[Hit]:
+    if not sparse.indices:
+        return []
+    res = client.query_points(s.collection, query=sparse, using="bm25", query_filter=flt,
+                              limit=limit, with_payload=HIT_FIELDS)
+    return hits_from_points(res.points)
+
+
+def hybrid_search(client: QdrantClient, s: Settings, vector: list[float],
+                  sparse: models.SparseVector, flt: models.Filter | None, limit: int,
+                  prefetch_limit: int | None = None) -> list[Hit]:
+    """Dense and BM25 searches fused by Qdrant with RRF.
+
+    The filter goes on each prefetch: on the outer query alone, unfiltered chunks would
+    fill the candidate slots first and filtered searches would come back short.
+    """
+    prefetch_limit = prefetch_limit or limit
+    res = client.query_points(
+        s.collection,
+        prefetch=[
+            models.Prefetch(query=vector, using="dense", limit=prefetch_limit, filter=flt),
+            models.Prefetch(query=sparse, using="bm25", limit=prefetch_limit, filter=flt),
+        ],
+        query=models.RrfQuery(rrf=models.Rrf(k=qdrant_rrf_k(s.rrf_k))),
+        limit=limit,
+        with_payload=HIT_FIELDS,
+    )
+    return hits_from_points(res.points)

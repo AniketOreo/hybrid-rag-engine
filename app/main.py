@@ -10,7 +10,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 
 from app.ingest import ingest_documents, load_folder, resolve_ingest_path
-from app.schemas import IngestRequest, IngestResponse
+from app.retrieval import retrieve
+from app.schemas import IngestRequest, IngestResponse, RetrievalResult, SearchRequest
 from app.services import Services, build_services
 from app.store import count_points, ensure_collections, get_meta
 
@@ -29,7 +30,7 @@ def create_app(services: Services | None = None) -> FastAPI:
         if owned:
             app.state.services.qdrant.close()
 
-    app = FastAPI(title="Hybrid RAG Engine", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(title="Hybrid RAG Engine", version="0.4.0", lifespan=lifespan)
 
     def svc(request: Request) -> Services:
         return request.app.state.services
@@ -40,6 +41,20 @@ def create_app(services: Services | None = None) -> FastAPI:
         meta = get_meta(s.qdrant, s.settings)
         return {"status": "ok", "points": count_points(s.qdrant, s.settings),
                 "corpus_version": meta.get("corpus_version", 0), "avgdl": meta.get("avgdl")}
+
+    @app.post("/search", response_model=RetrievalResult)
+    def search(body: SearchRequest, request: Request):
+        """Retrieval only, no answer generation: shows which chunks each mode finds."""
+        s = svc(request)
+        try:
+            return retrieve(body.question, body.mode, body.filters, services=s, debug=body.debug)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        except RuntimeError as e:  # e.g. GEMINI_API_KEY missing
+            raise HTTPException(status_code=503, detail=str(e))
+        except Exception as e:
+            log.exception("search failed")
+            raise HTTPException(status_code=502, detail=f"search failed: {type(e).__name__}")
 
     @app.post("/ingest", response_model=IngestResponse)
     def ingest(body: IngestRequest, request: Request):

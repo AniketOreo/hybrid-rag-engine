@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     # Retrieval
     candidates_k: int = 25
     final_k: int = 5
+    rrf_k: int = 60
     cache_threshold: float = 0.95
     reranker_model: str = "ms-marco-MiniLM-L-12-v2"
 
