@@ -3,7 +3,7 @@
 Modes
   dense          dense search, top candidates_k -> first final_k
   hybrid         Qdrant RRF fusion of dense + BM25, top candidates_k -> first final_k
-  hybrid_rerank  hybrid candidates, then the FlashRank reranker picks final_k (Phase 5)
+  hybrid_rerank  hybrid candidates, then the FlashRank cross-encoder picks final_k
 """
 from __future__ import annotations
 
@@ -25,8 +25,8 @@ def retrieve(question: str, mode: Mode = "hybrid", filters: dict | None = None, 
              query_vector: list[float] | None = None) -> RetrievalResult:
     """Pass query_vector to reuse an embedding already made (the cache lookup does this)."""
     s, qdrant = services.settings, services.qdrant
-    if mode == "hybrid_rerank" and getattr(services, "reranker", None) is None:
-        raise ValueError("mode 'hybrid_rerank' needs the reranker, which arrives in Phase 5")
+    if mode == "hybrid_rerank" and services.reranker is None:
+        raise ValueError("mode 'hybrid_rerank' is unavailable: the reranker is not loaded")
     flt = build_filter(filters)
     timings: dict[str, float] = {}
     notes: list[str] = []
@@ -48,7 +48,14 @@ def retrieve(question: str, mode: Mode = "hybrid", filters: dict | None = None, 
         candidates = hybrid_search(qdrant, s, query_vector, sparse, flt, s.candidates_k)
     timings["retrieve_ms"] = _ms(t)
 
-    final = candidates[:s.final_k]
+    if mode == "hybrid_rerank":
+        # CPU-bound. The API's endpoints are plain `def`, so FastAPI already runs this in a
+        # worker thread and the event loop stays free for other requests.
+        t = perf_counter()
+        final = services.reranker.rerank(question, candidates, s.final_k)
+        timings["rerank_ms"] = _ms(t)
+    else:
+        final = candidates[:s.final_k]
 
     dense_hits = sparse_hits = None
     if debug:  # the two branches before fusion, for the "show the work" trace

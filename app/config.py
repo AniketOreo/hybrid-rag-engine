@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     rrf_k: int = 60
     cache_threshold: float = 0.95
     reranker_model: str = "ms-marco-MiniLM-L-12-v2"
+    reranker_cache_dir: str = "models"
+    reranker_max_length: int = 512   # tokens per (question, passage) pair before truncation
 
     # Chunking (tokens are estimated as characters / 4)
     chunk_max_tokens: int = 350

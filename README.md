@@ -9,7 +9,7 @@ A FastAPI microservice that answers questions from your own documents with groun
 
 It's built without LangChain, LangGraph, or LlamaIndex.
 
-> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion), Phase 3 (BM25 sparse vectors), Phase 4 (hybrid retrieval with RRF).
+> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion), Phase 3 (BM25 sparse vectors), Phase 4 (hybrid retrieval with RRF), Phase 5 (FlashRank reranking).
 
 ## Retrieval
 
@@ -24,6 +24,21 @@ It's built without LangChain, LangGraph, or LlamaIndex.
 - **RRF:** the textbook formula `1/(60 + rank)` with ranks starting at 1. Qdrant counts positions from 0 and defaults to `k=2`, so the query passes `k=61`. A test checks that Qdrant's fused scores match a plain-Python reference (`app/rrf.py`).
 - **Filters:** `{"category": "api"}` or `{"doc_id": ["errors", "retries"]}`. Only `category`, `source` and `doc_id` are allowed. The filter is applied to each prefetch, so filtered searches still fill all 25 candidate slots.
 - **Debug:** `debug: true` also returns the dense and BM25 lists from before fusion, plus stage timings.
+
+### Reranking (FlashRank)
+
+`hybrid_rerank` takes the 25 hybrid candidates and lets a local cross-encoder (FlashRank, ONNX on CPU, no API key) choose the best 5. A cross-encoder reads the question and each passage together, which is slower than comparing separate embeddings, so it only re-orders the top candidates. The model loads once at startup. Endpoints are plain `def`, so FastAPI runs the CPU work in a worker thread.
+
+Measurements on this machine (CPU), reranking 25 real candidates per question:
+
+| Model | Batch of 25 | One pair at a time |
+|-------|-------------|--------------------|
+| `ms-marco-TinyBERT-L-2-v2` | 168 ms | 46 ms |
+| `ms-marco-MiniLM-L-12-v2` (default) | 4,794 ms | 837 ms |
+
+FlashRank pads each batch to its longest passage (433 tokens here, against a median of 174). Scoring one pair at a time removes the padding, which made reranking ~5.7x faster. It also stopped scores shifting (by up to 0.14) depending on which passages shared a batch. No passage is truncated at `max_length=512`.
+
+**Honest finding:** on the frozen 15-question set (section level, first 5 results), reranking did not improve ranking quality. Hybrid put the correct section first on 11 of 15 questions; MiniLM reranking did on 8. Cutting 25 candidates to 5 sends about 77% fewer context tokens to the LLM (≈3,900 → ≈910), whichever stage picks the 5. Phase 9 reports the full evaluation.
 
 ```powershell
 Invoke-RestMethod -Method Post http://localhost:8000/search -ContentType "application/json" `

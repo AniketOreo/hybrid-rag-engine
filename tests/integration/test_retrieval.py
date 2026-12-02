@@ -93,7 +93,7 @@ def test_question_without_keywords_falls_back_to_dense(kb):
 
 
 def test_hybrid_rerank_needs_reranker(kb):
-    with pytest.raises(ValueError, match="Phase 5"):
+    with pytest.raises(ValueError, match="reranker is not loaded"):
         retrieve("x", "hybrid_rerank", services=kb)
 
 

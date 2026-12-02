@@ -167,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
-    from app.llm import GeminiClient
+    from app.llm import GeminiClient   # the CLI only ingests, so it never loads the reranker
     from app.store import count_points, make_client
 
     settings = get_settings()

@@ -80,7 +80,8 @@ class Hit(BaseModel):
     text: str
     score: float
     rank: int
-    prev_rank: int | None = None
+    prev_rank: int | None = None         # rank before reranking (demo shows movement, e.g. ↑3)
+    rerank_score: float | None = None    # cross-encoder relevance, set in hybrid_rerank mode
 
     @property
     def breadcrumb(self) -> str:

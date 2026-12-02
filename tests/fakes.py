@@ -26,3 +26,21 @@ class FakeLLM:
                 v[zlib.crc32(tok.encode()) % self.dim] += 1.0
             out.append((v / np.linalg.norm(v)).tolist())
         return out
+
+
+class FakeReranker:
+    """Scores a passage by how many of the question's keywords it contains."""
+
+    model_name = "fake-reranker"
+
+    def __init__(self):
+        self.calls = 0
+
+    def rerank(self, query, hits, top_n=5):
+        from app.rerank import apply_scores, passage_text
+        from app.sparse import tokenize
+
+        self.calls += 1
+        terms = set(tokenize(query))
+        scores = {h.chunk_id: float(len(terms & set(tokenize(passage_text(h))))) for h in hits}
+        return apply_scores(hits, scores, top_n)

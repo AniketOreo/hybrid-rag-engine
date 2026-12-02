@@ -30,7 +30,7 @@ def create_app(services: Services | None = None) -> FastAPI:
         if owned:
             app.state.services.qdrant.close()
 
-    app = FastAPI(title="Hybrid RAG Engine", version="0.4.0", lifespan=lifespan)
+    app = FastAPI(title="Hybrid RAG Engine", version="0.5.0", lifespan=lifespan)
 
     def svc(request: Request) -> Services:
         return request.app.state.services
@@ -40,7 +40,9 @@ def create_app(services: Services | None = None) -> FastAPI:
         s = svc(request)
         meta = get_meta(s.qdrant, s.settings)
         return {"status": "ok", "points": count_points(s.qdrant, s.settings),
-                "corpus_version": meta.get("corpus_version", 0), "avgdl": meta.get("avgdl")}
+                "corpus_version": meta.get("corpus_version", 0), "avgdl": meta.get("avgdl"),
+                "embed_model": s.settings.embed_model,
+                "reranker": s.reranker.model_name if s.reranker else None}
 
     @app.post("/search", response_model=RetrievalResult)
     def search(body: SearchRequest, request: Request):
