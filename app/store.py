@@ -50,16 +50,43 @@ def delete_doc(client: QdrantClient, s: Settings, doc_id: str) -> None:
                   wait=True)
 
 
+def _vectors(dense: list[float], sparse: models.SparseVector) -> dict:
+    vec: dict = {"dense": dense}
+    if sparse.indices:          # a chunk with no keywords simply has no bm25 vector
+        vec["bm25"] = sparse
+    return vec
+
+
 def upsert_chunks(client: QdrantClient, s: Settings, chunks: list[Chunk],
-                  dense: list[list[float]]) -> None:
-    if len(chunks) != len(dense):
-        raise ValueError(f"{len(chunks)} chunks but {len(dense)} vectors")
+                  dense: list[list[float]], sparse: list[models.SparseVector]) -> None:
+    if not len(chunks) == len(dense) == len(sparse):
+        raise ValueError(f"{len(chunks)} chunks, {len(dense)} dense, {len(sparse)} sparse")
     points = [
-        models.PointStruct(id=c.chunk_id, vector={"dense": v}, payload=c.model_dump())
-        for c, v in zip(chunks, dense)
+        models.PointStruct(id=c.chunk_id, vector=_vectors(d, sp), payload=c.model_dump())
+        for c, d, sp in zip(chunks, dense, sparse)
     ]
     for start in range(0, len(points), UPSERT_BATCH):
         client.upsert(s.collection, points=points[start:start + UPSERT_BATCH], wait=True)
+
+
+def scroll_payloads(client: QdrantClient, s: Settings, fields: list[str] | bool = True):
+    """Yield (point_id, payload) for every point in the chunk collection."""
+    offset = None
+    while True:
+        points, offset = client.scroll(s.collection, limit=256, offset=offset,
+                                       with_payload=fields, with_vectors=False)
+        for p in points:
+            yield str(p.id), p.payload or {}
+        if offset is None:
+            return
+
+
+def update_sparse(client: QdrantClient, s: Settings,
+                  items: list[tuple[str, models.SparseVector]]) -> None:
+    """Replace only the bm25 vector of existing points (the dense vector is untouched)."""
+    batch = [models.PointVectors(id=pid, vector={"bm25": sp}) for pid, sp in items if sp.indices]
+    for start in range(0, len(batch), UPSERT_BATCH):
+        client.update_vectors(s.collection, points=batch[start:start + UPSERT_BATCH], wait=True)
 
 
 def count_points(client: QdrantClient, s: Settings) -> int:

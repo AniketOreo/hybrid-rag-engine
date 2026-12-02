@@ -39,7 +39,7 @@ def create_app(services: Services | None = None) -> FastAPI:
         s = svc(request)
         meta = get_meta(s.qdrant, s.settings)
         return {"status": "ok", "points": count_points(s.qdrant, s.settings),
-                "corpus_version": meta.get("corpus_version", 0)}
+                "corpus_version": meta.get("corpus_version", 0), "avgdl": meta.get("avgdl")}
 
     @app.post("/ingest", response_model=IngestResponse)
     def ingest(body: IngestRequest, request: Request):

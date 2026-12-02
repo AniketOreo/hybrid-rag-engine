@@ -17,9 +17,14 @@ from app.config import Settings, get_settings
 from app.frontmatter import parse_front_matter
 from app.llm import Embedder
 from app.schemas import Chunk, Document, IngestResponse
-from app.store import bump_corpus_version, delete_doc, ensure_collections, upsert_chunks
+from app.sparse import doc_length, encode_document
+from app.store import (bump_corpus_version, delete_doc, ensure_collections, get_meta,
+                       scroll_payloads, set_meta, update_sparse, upsert_chunks)
 
 log = logging.getLogger(__name__)
+
+# Re-encode every chunk's BM25 vector when the average chunk length moves more than this
+AVGDL_DRIFT = 0.10
 
 
 def parse_markdown(text: str, source: str) -> Document:
@@ -72,6 +77,7 @@ def ingest_documents(docs: list[Document], *, qdrant: QdrantClient, embedder: Em
         chunks.extend(chunk_document(doc, settings.chunk_max_tokens, settings.chunk_min_tokens))
     for c in chunks:
         c.embed_hash = embed_hash(c, settings)
+        c.bm25_len = doc_length(c.embed_text)
 
     # Embed before deleting anything, so a failed Gemini call leaves the old index intact.
     # Chunks whose text, model and dimension are unchanged reuse their stored vector.
@@ -83,12 +89,56 @@ def ingest_documents(docs: list[Document], *, qdrant: QdrantClient, embedder: Em
 
     for doc_id in ids:  # replace, don't duplicate, when a document is ingested again
         delete_doc(qdrant, settings, doc_id)
-    upsert_chunks(qdrant, settings, chunks, dense)
+
+    avgdl, refresh = choose_avgdl(qdrant, settings, chunks)
+    sparse = [encode_document(c.embed_text, avgdl) for c in chunks]
+    upsert_chunks(qdrant, settings, chunks, dense, sparse)
+    if refresh:
+        n = refresh_sparse(qdrant, settings, avgdl, skip={c.chunk_id for c in chunks})
+        log.info("average chunk length moved to %.1f; re-encoded %d other chunks", avgdl, n)
+    set_meta(qdrant, settings, avgdl=avgdl)
     version = bump_corpus_version(qdrant, settings)
     log.info("ingested %d documents as %d chunks, %d newly embedded (corpus_version %d)",
              len(docs), len(chunks), len(todo), version)
     return IngestResponse(documents=len(docs), chunks=len(chunks), embedded=len(todo),
                           corpus_version=version, doc_ids=ids)
+
+
+def choose_avgdl(qdrant: QdrantClient, settings: Settings,
+                 new_chunks: list[Chunk]) -> tuple[float, bool]:
+    """Pick the average chunk length for BM25 and say whether older chunks need re-encoding.
+
+    Call after the re-ingested documents' old points are deleted, so the collection holds
+    only the chunks that stay. A partial ingest keeps the stored avgdl (old chunks stay
+    comparable) unless the true average has drifted by more than AVGDL_DRIFT.
+    """
+    others = [p.get("bm25_len") for _, p in scroll_payloads(qdrant, settings, ["bm25_len"])]
+    lengths = [c.bm25_len for c in new_chunks] + [n for n in others if n]
+    actual = sum(lengths) / len(lengths) if lengths else 1.0
+    stored = get_meta(qdrant, settings).get("avgdl")
+    if not others:                                   # full ingest: nothing else to keep in step
+        return actual, False
+    legacy = any(not n for n in others)              # points written before BM25 existed
+    if stored is None or legacy or abs(actual - stored) / stored > AVGDL_DRIFT:
+        return actual, True
+    return float(stored), False
+
+
+def refresh_sparse(qdrant: QdrantClient, settings: Settings, avgdl: float,
+                   skip: set[str]) -> int:
+    """Re-encode the BM25 vector of every stored chunk not in `skip`. No Gemini calls."""
+    items, lengths = [], {}
+    for pid, payload in scroll_payloads(qdrant, settings):
+        if pid in skip:
+            continue
+        chunk = Chunk.model_validate(payload)
+        items.append((pid, encode_document(chunk.embed_text, avgdl)))
+        if not payload.get("bm25_len"):
+            lengths[pid] = doc_length(chunk.embed_text)
+    update_sparse(qdrant, settings, items)
+    for pid, n in lengths.items():
+        qdrant.set_payload(settings.collection, payload={"bm25_len": n}, points=[pid], wait=True)
+    return len(items)
 
 
 def embed_hash(chunk: Chunk, settings: Settings) -> str:

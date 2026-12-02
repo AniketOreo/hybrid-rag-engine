@@ -30,6 +30,7 @@ class Chunk(BaseModel):
     text: str
     token_count: int
     embed_hash: str = ""   # hash of embed model + dim + embed_text; lets re-ingest reuse vectors
+    bm25_len: int = 0      # BM25 document length |d| (tokens in embed_text)
 
     @property
     def breadcrumb(self) -> str:

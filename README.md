@@ -9,7 +9,7 @@ A FastAPI microservice that answers questions from your own documents with groun
 
 It's built without LangChain, LangGraph, or LlamaIndex.
 
-> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion).
+> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion), Phase 3 (BM25 sparse vectors).
 
 ## Ingestion
 
@@ -24,6 +24,15 @@ python -m app.ingest data/kb --qdrant-mode local     # CLI: saves the index to .
 uvicorn app.main:app --reload                         # API
 Invoke-RestMethod -Method Post http://localhost:8000/ingest -ContentType "application/json" -Body '{"path": "data/kb"}'
 ```
+
+### BM25 sparse vectors
+
+Each chunk also gets a BM25 keyword vector next to its dense vector, because meaning search is weak at exact identifiers like `ERR_REGION_LOCKED`. The encoder (`app/sparse.py`, no extra model) works like this:
+
+- The tokenizer keeps identifiers whole (`err_quota_429`, `retry-after`, `v2.3`) and also emits their parts (`quota`), so both kinds of query match. Stopwords are dropped and simple plurals are folded.
+- Terms map to sparse indices with `zlib.crc32`, which is stable across processes (unlike Python's `hash()`).
+- The ingest stores the term-frequency part of BM25 (`k1=1.2`, `b=0.75`), and Qdrant applies IDF at query time (`Modifier.IDF`), so word rarity stays current as documents are added.
+- The average chunk length (`avgdl`) is kept in `index_meta`. If an ingest moves it by more than 10%, every chunk's BM25 vector is re-encoded. This is local work with no Gemini calls.
 
 `POST /ingest` takes either `{"path": "data/kb"}` (a folder inside `INGEST_ROOT`) or `{"documents": [{"doc_id", "category", "title", "text"}]}`. Embedded Qdrant (`QDRANT_MODE=local`) locks its folder, so stop the API before running the CLI against the same folder.
 
