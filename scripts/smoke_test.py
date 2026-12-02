@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 EMBED_MODEL = os.getenv("EMBED_MODEL", "gemini-embedding-001")
-GEN_MODEL = os.getenv("GEN_MODEL", "gemini-2.5-flash")
+GEN_MODEL = os.getenv("GEN_MODEL", "gemini-3.5-flash-lite")
 EMBED_DIM = int(os.getenv("EMBED_DIM", "768"))
 RERANKER_MODEL = os.getenv("RERANKER_MODEL", "ms-marco-MiniLM-L-12-v2")
 
