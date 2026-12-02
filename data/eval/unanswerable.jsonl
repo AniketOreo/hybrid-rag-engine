@@ -1,0 +1,3 @@
+{"id": "u01", "question": "Does Orbitly offer a GraphQL API?", "reason": "The docs only describe the REST API and SDKs; GraphQL is never mentioned."}
+{"id": "u02", "question": "Which Kubernetes version do Orbitly deployments run on?", "reason": "The docs never describe the infrastructure deployments run on."}
+{"id": "u03", "question": "What is the phone number for Orbitly support?", "reason": "Support is described by email, forum and response times only; no phone number exists."}

@@ -9,7 +9,29 @@ A FastAPI microservice that answers questions from your own documents with groun
 
 It's built without LangChain, LangGraph, or LlamaIndex.
 
-> **Status:** work in progress. Phase 0 (project setup) is done.
+> **Status:** work in progress. Phase 0 (project setup) and Phase 1 (knowledge base and evaluation dataset) are done.
+
+## Dataset
+
+The sample knowledge base in `data/kb/` documents **Orbitly**, a made-up cloud API platform. Because Orbitly is fictional, Gemini can't answer from its training data: every correct answer has to come from retrieval, so the faithfulness and recall scores mean something.
+
+- **10 Markdown documents** in 6 categories, each with front matter (`doc_id`, `category`, `title`). They contain invented identifiers such as `ERR_QUOTA_429` and `max_inflight_requests`.
+- **15 evaluation questions** in `data/eval/questions.jsonl`, each labelled with its gold document(s) and section(s):
+
+  | Type | Count | What it tests |
+  |------|-------|---------------|
+  | keyword | 5 | exact identifiers (error codes, setting names) |
+  | paraphrase | 5 | the same idea in different words |
+  | multi-doc | 3 | answers that need two documents |
+  | filtered | 2 | questions sent with a category filter |
+
+- **3 unanswerable questions** in `data/eval/unanswerable.jsonl`, used to check that the engine says it doesn't know. They are kept out of the main metrics.
+
+The questions were written and frozen before any retrieval code existed, and they are tagged `eval-v1` in git. Any change to them gets a new tag (`eval-v2`, ...).
+
+```powershell
+python scripts/validate_dataset.py   # checks the docs and questions agree
+```
 
 ## Setup (Windows, PowerShell)
 
