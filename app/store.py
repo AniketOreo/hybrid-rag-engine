@@ -1,0 +1,89 @@
+"""Qdrant: client factory, collection setup, and the writes the ingest pipeline needs."""
+from __future__ import annotations
+
+from qdrant_client import QdrantClient, models
+
+from app.config import Settings
+from app.schemas import Chunk
+
+META_POINT_ID = 1
+UPSERT_BATCH = 64
+
+
+def make_client(s: Settings) -> QdrantClient:
+    if s.qdrant_mode == "memory":
+        return QdrantClient(":memory:")
+    if s.qdrant_mode == "local":
+        return QdrantClient(path=s.qdrant_path)
+    return QdrantClient(url=s.qdrant_url)
+
+
+def ensure_collections(client: QdrantClient, s: Settings) -> None:
+    """Create the chunk collection and the one-point index_meta collection if missing."""
+    if not client.collection_exists(s.collection):
+        client.create_collection(
+            s.collection,
+            vectors_config={"dense": models.VectorParams(
+                size=s.embed_dim, distance=models.Distance.COSINE)},
+            # BM25: we store term frequencies, Qdrant applies IDF at query time (Phase 3)
+            sparse_vectors_config={"bm25": models.SparseVectorParams(
+                modifier=models.Modifier.IDF)},
+        )
+        if s.qdrant_mode == "server":  # embedded Qdrant ignores payload indexes
+            for field in ("doc_id", "category", "source"):
+                client.create_payload_index(s.collection, field_name=field,
+                                            field_schema=models.PayloadSchemaType.KEYWORD)
+    if not client.collection_exists(s.meta_collection):
+        client.create_collection(
+            s.meta_collection,
+            vectors_config=models.VectorParams(size=1, distance=models.Distance.DOT),
+        )
+
+
+def doc_filter(doc_id: str) -> models.Filter:
+    return models.Filter(must=[models.FieldCondition(
+        key="doc_id", match=models.MatchValue(value=doc_id))])
+
+
+def delete_doc(client: QdrantClient, s: Settings, doc_id: str) -> None:
+    client.delete(s.collection, points_selector=models.FilterSelector(filter=doc_filter(doc_id)),
+                  wait=True)
+
+
+def upsert_chunks(client: QdrantClient, s: Settings, chunks: list[Chunk],
+                  dense: list[list[float]]) -> None:
+    if len(chunks) != len(dense):
+        raise ValueError(f"{len(chunks)} chunks but {len(dense)} vectors")
+    points = [
+        models.PointStruct(id=c.chunk_id, vector={"dense": v}, payload=c.model_dump())
+        for c, v in zip(chunks, dense)
+    ]
+    for start in range(0, len(points), UPSERT_BATCH):
+        client.upsert(s.collection, points=points[start:start + UPSERT_BATCH], wait=True)
+
+
+def count_points(client: QdrantClient, s: Settings) -> int:
+    if not client.collection_exists(s.collection):
+        return 0
+    return client.count(s.collection, exact=True).count
+
+
+def get_meta(client: QdrantClient, s: Settings) -> dict:
+    if not client.collection_exists(s.meta_collection):
+        return {}
+    found = client.retrieve(s.meta_collection, ids=[META_POINT_ID], with_payload=True)
+    return dict(found[0].payload or {}) if found else {}
+
+
+def set_meta(client: QdrantClient, s: Settings, **values) -> dict:
+    meta = {**get_meta(client, s), **values}
+    client.upsert(s.meta_collection, wait=True, points=[
+        models.PointStruct(id=META_POINT_ID, vector=[1.0], payload=meta)])
+    return meta
+
+
+def bump_corpus_version(client: QdrantClient, s: Settings) -> int:
+    """Every ingest changes the corpus; Phase 7's cache uses this to drop stale answers."""
+    version = int(get_meta(client, s).get("corpus_version", 0)) + 1
+    set_meta(client, s, corpus_version=version)
+    return version

@@ -1,0 +1,43 @@
+"""All settings in one place, read from environment variables and the .env file."""
+from functools import lru_cache
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    # Gemini
+    gemini_api_key: str = ""
+    embed_model: str = "gemini-embedding-001"
+    gen_model: str = "gemini-3.5-flash-lite"
+    judge_model: str = "gemini-3.5-flash"
+    embed_dim: int = 768
+    embed_batch_size: int = 100
+
+    # Qdrant
+    qdrant_mode: Literal["memory", "local", "server"] = "memory"
+    qdrant_path: str = "./qdrant_data"
+    qdrant_url: str = "http://localhost:6333"
+    collection: str = "knowledge_base"
+    meta_collection: str = "index_meta"
+    cache_collection: str = "semantic_cache"
+
+    # Retrieval
+    candidates_k: int = 25
+    final_k: int = 5
+    cache_threshold: float = 0.95
+    reranker_model: str = "ms-marco-MiniLM-L-12-v2"
+
+    # Chunking (tokens are estimated as characters / 4)
+    chunk_max_tokens: int = 350
+    chunk_min_tokens: int = 40
+
+    # POST /ingest {"path": ...} may only read folders inside this directory
+    ingest_root: str = "data"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

@@ -9,7 +9,23 @@ A FastAPI microservice that answers questions from your own documents with groun
 
 It's built without LangChain, LangGraph, or LlamaIndex.
 
-> **Status:** work in progress. Phase 0 (project setup) and Phase 1 (knowledge base and evaluation dataset) are done.
+> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion).
+
+## Ingestion
+
+Documents are cut at their headings, never inside a code block. Each chunk keeps its heading path (`Rate Limits › ERR_QUOTA_429`), which is embedded together with the text so short sections keep their context. Chunks get a 768-dimension Gemini embedding and are stored in Qdrant with `doc_id`, `category` and `source` for filtering. 10 documents become 55 chunks.
+
+- **Idempotent:** chunk IDs are `uuid5(doc_id:index)`, and a document's old chunks are deleted before its new ones are written, so re-ingesting never duplicates.
+- **Cheap to re-run:** each chunk stores a hash of its text and embedding settings. Unchanged chunks reuse their stored vector, so re-ingesting an unchanged corpus makes no Gemini calls.
+- **Rate-limit aware:** Gemini 429s are retried after the delay Gemini asks for.
+
+```powershell
+python -m app.ingest data/kb --qdrant-mode local     # CLI: saves the index to ./qdrant_data
+uvicorn app.main:app --reload                         # API
+Invoke-RestMethod -Method Post http://localhost:8000/ingest -ContentType "application/json" -Body '{"path": "data/kb"}'
+```
+
+`POST /ingest` takes either `{"path": "data/kb"}` (a folder inside `INGEST_ROOT`) or `{"documents": [{"doc_id", "category", "title", "text"}]}`. Embedded Qdrant (`QDRANT_MODE=local`) locks its folder, so stop the API before running the CLI against the same folder.
 
 ## Dataset
 

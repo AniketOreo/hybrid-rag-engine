@@ -1,0 +1,115 @@
+"""Phase 2: the Gemini embedding wrapper, with the Gemini SDK replaced by a stub."""
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+from google.genai import errors
+
+from app.llm import GeminiClient, normalize, server_retry_delay, with_retry
+
+
+class StubModels:
+    def __init__(self, fail_first=0, status=429):
+        self.calls = []
+        self.fail_first = fail_first
+        self.status = status
+
+    def embed_content(self, model, contents, config):
+        self.calls.append((model, list(contents), config))
+        if len(self.calls) <= self.fail_first:
+            raise errors.APIError(self.status, {"error": {"message": "stub"}})
+        return SimpleNamespace(embeddings=[SimpleNamespace(values=[3.0, 4.0] + [0.0] * 766)
+                                           for _ in contents])
+
+
+def make_client(settings, models):
+    return GeminiClient(settings, client=SimpleNamespace(models=models))
+
+
+def test_normalize_gives_unit_length():
+    assert np.isclose(np.linalg.norm(normalize([3.0, 4.0])), 1.0)
+    assert normalize([0.0, 0.0]) == [0.0, 0.0]
+
+
+def test_embed_batches_and_normalises(settings):
+    models = StubModels()
+    vectors = make_client(settings, models).embed([f"t{i}" for i in range(250)],
+                                                   "RETRIEVAL_DOCUMENT")
+    assert [len(c[1]) for c in models.calls] == [100, 100, 50]
+    assert len(vectors) == 250
+    assert np.isclose(np.linalg.norm(vectors[0]), 1.0)
+    config = models.calls[0][2]
+    assert config.task_type == "RETRIEVAL_DOCUMENT"
+    assert config.output_dimensionality == 768
+
+
+def test_embed_empty_list_makes_no_call(settings):
+    models = StubModels()
+    assert make_client(settings, models).embed([], "RETRIEVAL_QUERY") == []
+    assert models.calls == []
+
+
+def test_embed_retries_rate_limit(settings, monkeypatch):
+    monkeypatch.setattr("app.llm.time.sleep", lambda s: None)
+    models = StubModels(fail_first=2, status=429)
+    assert len(make_client(settings, models).embed(["a"], "RETRIEVAL_QUERY")) == 1
+    assert len(models.calls) == 3
+
+
+def test_embed_gives_up_after_three_attempts(settings, monkeypatch):
+    monkeypatch.setattr("app.llm.time.sleep", lambda s: None)
+    models = StubModels(fail_first=5, status=503)
+    with pytest.raises(errors.APIError):
+        make_client(settings, models).embed(["a"], "RETRIEVAL_QUERY")
+    assert len(models.calls) == 3
+
+
+def test_client_errors_are_not_retried():
+    calls = []
+
+    def bad_request():
+        calls.append(1)
+        raise errors.APIError(400, {"error": {"message": "bad"}})
+
+    with pytest.raises(errors.APIError):
+        with_retry(bad_request, sleep=lambda s: None)
+    assert len(calls) == 1
+
+
+def quota_error(delay: str):
+    return errors.APIError(429, {"error": {"message": f"Please retry in {delay}.", "details": [
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": delay}]}})
+
+
+def test_server_retry_delay_is_read_from_the_error():
+    assert server_retry_delay(quota_error("12s")) == 12.0
+    assert server_retry_delay(errors.APIError(503, {"error": {"message": "x"}})) is None
+
+
+def test_retry_waits_as_long_as_gemini_asks():
+    waits, calls = [], []
+
+    def flaky():
+        calls.append(1)
+        if len(calls) == 1:
+            raise quota_error("12s")
+        return "ok"
+
+    assert with_retry(flaky, sleep=waits.append) == "ok"
+    assert 12.0 < waits[0] < 14.0
+
+
+def test_retry_gives_up_when_asked_to_wait_too_long():
+    waits = []
+
+    def exhausted():
+        raise quota_error("3600s")          # e.g. the daily quota is used up
+
+    with pytest.raises(errors.APIError):
+        with_retry(exhausted, sleep=waits.append)
+    assert waits == []
+
+
+def test_missing_api_key_gives_clear_error(settings):
+    with pytest.raises(RuntimeError, match="GEMINI_API_KEY"):
+        GeminiClient(settings).embed(["a"], "RETRIEVAL_QUERY")

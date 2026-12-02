@@ -13,6 +13,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from app.frontmatter import parse_front_matter  # noqa: E402
+
 KB_DIR = ROOT / "data" / "kb"
 QUESTIONS = ROOT / "data" / "eval" / "questions.jsonl"
 UNANSWERABLE = ROOT / "data" / "eval" / "unanswerable.jsonl"
@@ -42,22 +46,6 @@ class Doc:
     @property
     def words(self) -> int:
         return len(self.body.split())
-
-
-def parse_front_matter(text: str) -> tuple[dict[str, str] | None, str]:
-    """Split '---\\nkey: value\\n---\\nbody' into (meta, body). meta is None if absent."""
-    lines = text.splitlines()
-    if not lines or lines[0].strip() != "---":
-        return None, text
-    for i in range(1, len(lines)):
-        if lines[i].strip() == "---":
-            meta = {}
-            for line in lines[1:i]:
-                if ":" in line:
-                    key, value = line.split(":", 1)
-                    meta[key.strip()] = value.strip()
-            return meta, "\n".join(lines[i + 1:])
-    return None, text
 
 
 def scan_markdown(body: str) -> tuple[list[str], list[str]]:
