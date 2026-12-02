@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secrets
+.env
+
+# Local data and models
+qdrant_data/
+models/
+
+# Eval output (latest.json is committed later)
+reports/*
+!reports/.gitkeep
+!reports/latest.json
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
