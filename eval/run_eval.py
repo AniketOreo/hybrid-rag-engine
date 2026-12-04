@@ -95,11 +95,18 @@ def evaluate(services: Services, questions: list[dict], unanswerable: list[dict]
                         "total_ms": embed_ms + sorted(search_ms)[len(search_ms) // 2]
                         + llm.ms["generate"]}
                 if graded and r.answerable:
-                    verdict = llm.judge(q["question"], format_context(result.final), r.answer)
-                    row |= {"faithfulness": faithfulness(verdict),
-                            "claims": [c.model_dump() for c in verdict.claims]}
+                    row["context"] = format_context(result.final)
             rows.append(row)
     return rows
+
+
+def judge_rows(llm: CachedLLM, rows: list[dict]) -> None:
+    """Runs last, because the judge model has the smallest free quota (20 requests a day)."""
+    for row in [r for r in rows if "context" in r]:
+        print(f"judge {row['mode']:14} {row['id']}", flush=True)
+        verdict = llm.judge(row["question"], row["context"], row["answer"])
+        row |= {"faithfulness": faithfulness(verdict),
+                "claims": [c.model_dump() for c in verdict.claims]}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -122,6 +129,10 @@ def main(argv: list[str] | None = None) -> int:
         ingest_documents(load_folder(KB), qdrant=services.qdrant, embedder=llm, settings=settings)
         rows = evaluate(services, load_jsonl(QUESTIONS), load_jsonl(UNANSWERABLE), modes,
                         args.repeats, generate=not args.retrieval_only)
+        try:
+            judge_rows(llm, rows)
+        except QuotaUsedUp as e:
+            print(f"\nJudging is not finished: {e}")
     except QuotaUsedUp as e:
         print(f"\nStopped: {e}")
         return 1

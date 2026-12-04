@@ -10,7 +10,8 @@ from app.prompts import DONT_KNOW
 from eval import llm_cache
 from eval.llm_cache import CachedLLM, QuotaUsedUp
 from eval.report import build_report, to_markdown, write_report
-from eval.run_eval import MODES, QUESTIONS, UNANSWERABLE, evaluate, load_jsonl
+from eval.run_eval import (MODES, QUESTIONS, UNANSWERABLE, evaluate, judge_rows,
+                           load_jsonl)
 from tests.fakes import FakeReranker
 
 
@@ -26,12 +27,26 @@ def cached(services, tmp_path, monkeypatch):
     return make
 
 
-def run(services, llm):
+def run(services, llm, judge=True):
     services.llm, services.reranker = llm, FakeReranker()
     ingest_documents(load_folder(Path("data/kb")), qdrant=services.qdrant, embedder=llm,
                      settings=services.settings)
-    return evaluate(services, load_jsonl(QUESTIONS), load_jsonl(UNANSWERABLE), list(MODES),
+    rows = evaluate(services, load_jsonl(QUESTIONS), load_jsonl(UNANSWERABLE), list(MODES),
                     repeats=2, generate=True)
+    if judge:
+        judge_rows(llm, rows)
+    return rows
+
+
+def test_half_judged_modes_report_no_faithfulness(services, cached):
+    llm = cached()
+    rows = run(services, llm, judge=False)
+    judge_rows(llm, rows[:20])                   # all of dense, two questions of hybrid
+    report = build_report(rows, services.settings)
+    assert report["summary"]["dense"]["faithfulness"] == 0.5
+    assert report["summary"]["hybrid"]["faithfulness"] is None
+    assert "`hybrid` (2/15 answers judged)" in to_markdown(report)
+    assert "context" not in report["rows"][0]
 
 
 def test_full_run_writes_a_report_and_a_rerun_is_free(services, cached, tmp_path):

@@ -34,8 +34,13 @@ def summarise(rows: list[dict]) -> dict:
     out["candidate_tokens"] = mean(r["candidate_tokens"] for r in graded)
     if "answer" in graded[0]:
         claims = [c for r in graded for c in r.get("claims", [])]
+        answered = [r for r in graded if r["answerable"]]
+        judged = [r for r in answered if "claims" in r]
         impossible = [r for r in rows if "gold" not in r]
-        out |= {"faithfulness": mean(r.get("faithfulness") for r in graded),
+        # a score over only some of the answers can't be compared, so it waits for the rest
+        complete = len(judged) == len(answered)
+        out |= {"faithfulness": mean(r["faithfulness"] for r in judged) if complete else None,
+                "judged": f"{len(judged)}/{len(answered)}",
                 "claims_supported": f"{sum(c['supported'] for c in claims)}/{len(claims)}",
                 "uncited_answers": sum(r["answerable"] and not r["citations"] for r in graded),
                 "wrongly_refused": f"{sum(not r['answerable'] for r in graded)}/{len(graded)}",
@@ -54,6 +59,7 @@ def git(*args: str) -> str:
 
 
 def build_report(rows: list[dict], settings: Settings) -> dict:
+    rows = [{k: v for k, v in r.items() if k != "context"} for r in rows]
     modes = list(dict.fromkeys(r["mode"] for r in rows))
     return {
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -77,6 +83,10 @@ def to_markdown(report: dict) -> str:
         cells = ["-" if s[key] is None else fmt.format(s[key]) for _, key, fmt in columns]
         lines.append(f"| `{mode}` | " + " | ".join(cells) + " |")
 
+    waiting = [f"`{m}` ({s['judged']} answers judged)" for m, s in summary.items()
+               if "judged" in s and len(set(s["judged"].split("/"))) > 1]
+    if waiting:
+        lines += ["", "Faithfulness not finished for " + ", ".join(waiting) + "."]
     lines += ["", "Questions where the modes rank the right section differently "
               "(- = not in the first 5):", ""]
     ranks: dict[str, dict] = {}
