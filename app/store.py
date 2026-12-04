@@ -152,6 +152,8 @@ def bump_corpus_version(client: QdrantClient, s: Settings) -> int:
 # ---------------------------------------------------------------- search
 
 def hits_from_points(points) -> list[Hit]:
+    # Equal scores are common in RRF, and a Qdrant server may return them in any order
+    points = sorted(points, key=lambda p: (-p.score, str(p.id)))
     return [Hit(**{k: (p.payload or {}).get(k) for k in HIT_FIELDS}, chunk_id=str(p.id),
                 score=float(p.score), rank=i)
             for i, p in enumerate(points, start=1)]

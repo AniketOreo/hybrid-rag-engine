@@ -155,3 +155,15 @@ def test_api_search(api):
 ])
 def test_api_search_rejects_bad_requests(api, payload, status):
     assert api.post("/search", json=payload).status_code == status
+
+
+def test_equal_scores_always_come_back_in_the_same_order():
+    from types import SimpleNamespace as NS
+
+    from app.store import hits_from_points
+
+    payload = {"doc_id": "d", "source": "s", "category": "c", "title": "t", "heading_path": [],
+               "text": "x"}
+    a, b, c = (NS(id=i, score=s, payload=payload) for i, s in (("a", 0.5), ("b", 0.5), ("c", 0.9)))
+    for order in ([a, b, c], [c, b, a]):
+        assert [(h.chunk_id, h.rank) for h in hits_from_points(order)] == [("c", 1), ("a", 2), ("b", 3)]
