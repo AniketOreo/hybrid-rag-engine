@@ -23,7 +23,7 @@ def test_offline_tests_cannot_reach_the_internet():
 def test_server_builds_its_services_once_and_closes_qdrant(services, monkeypatch):
     built, closed = [], []
     monkeypatch.setattr(main, "build_services", lambda: built.append(1) or services)
-    monkeypatch.setattr(services.qdrant._client, "close", lambda: closed.append(1))
+    monkeypatch.setattr(services.qdrant, "close", lambda: closed.append(1))
     logger = logging.getLogger("app")
     before = logger.handlers[:], logger.level, logger.propagate
     try:
@@ -76,7 +76,7 @@ def test_empty_folder_is_an_error(tmp_path):
 def test_qdrant_server_gets_an_index_for_every_filter_field(settings, qdrant, monkeypatch):
     settings.qdrant_mode = "server"
     indexed = []
-    monkeypatch.setattr(qdrant._client, "create_payload_index",
+    monkeypatch.setattr(qdrant, "create_payload_index",
                         lambda collection, field_name, **kw: indexed.append((collection, field_name)))
     ensure_collections(qdrant, settings)
     assert indexed == [(settings.collection, f) for f in ("doc_id", "category", "source")] + [

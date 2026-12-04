@@ -1,5 +1,6 @@
 import os
 import socket
+import uuid
 
 import pytest
 
@@ -7,6 +8,8 @@ from app.config import Settings
 from app.services import Services
 from app.store import make_client
 from tests.fakes import FakeLLM
+
+COLLECTIONS = ("collection", "meta_collection", "cache_collection")
 
 
 @pytest.fixture(autouse=True)
@@ -31,7 +34,13 @@ def offline(request, monkeypatch):
 @pytest.fixture
 def settings():
     # _env_file=None: never read the real .env (and its API key) in offline tests
-    return Settings(_env_file=None, gemini_api_key="", qdrant_mode="memory")
+    s = Settings(_env_file=None, gemini_api_key="", qdrant_mode="memory")
+    if url := os.environ.get("TEST_QDRANT_URL"):      # CI: the same tests on a real server
+        s.qdrant_mode, s.qdrant_url = "server", url
+        prefix = f"test_{uuid.uuid4().hex[:8]}_"       # each test gets its own collections
+        for name in COLLECTIONS:
+            setattr(s, name, prefix + getattr(s, name))
+    return s
 
 
 @pytest.fixture
@@ -43,6 +52,9 @@ def fake_llm():
 def qdrant(settings):
     client = make_client(settings)
     yield client
+    if settings.qdrant_mode == "server":
+        for name in COLLECTIONS:
+            client.delete_collection(getattr(settings, name))
     client.close()
 
 

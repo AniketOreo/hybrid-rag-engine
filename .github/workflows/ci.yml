@@ -1,0 +1,45 @@
+name: ci
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      qdrant:
+        image: qdrant/qdrant:v1.20.3
+        ports: ["6333:6333"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: python scripts/validate_dataset.py
+      - name: Offline tests (embedded Qdrant, fake Gemini)
+        run: pytest --cov=app --cov=eval --cov-branch
+      - name: The same integration tests against a real Qdrant server
+        run: pytest tests/integration
+        env:
+          TEST_QDRANT_URL: http://localhost:6333
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env      # no secrets: Gemini is not called
+      - run: docker compose up --build --detach --wait --wait-timeout 180
+      - name: The API reaches Qdrant and explains the missing key
+        run: |
+          curl -sS --fail http://localhost:8000/health
+          curl -sS -X POST http://localhost:8000/ingest -H 'Content-Type: application/json' \
+            -d '{"path": "data/kb"}' | tee reply.json
+          grep -q 'GEMINI_API_KEY is not set' reply.json
+      - if: failure()
+        run: docker compose logs
