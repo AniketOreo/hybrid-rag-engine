@@ -138,3 +138,37 @@ def test_api_ingest_documents(api):
 ])
 def test_api_ingest_rejects_bad_requests(api, payload, status):
     assert api.post("/ingest", json=payload).status_code == status
+
+
+def test_reingest_leaves_search_results_exactly_the_same(services):
+    """On a Qdrant server, rewriting unchanged chunks used to shift BM25 scores by up to 8%."""
+    from app.sparse import encode_query
+    from app.store import sparse_search
+
+    def search():
+        hits = sparse_search(services.qdrant, services.settings,
+                             encode_query("rotate api key quota"), None, 25)
+        return [(h.chunk_id, round(h.score, 5)) for h in hits]
+
+    ingest_kb(services)
+    before = search()
+    ingest_kb(services)
+    assert before and search() == before
+
+
+def test_only_changed_chunks_are_written(services, monkeypatch):
+    ingest_kb(services)
+    written = []
+    real = services.qdrant.upsert
+
+    def upsert(collection, points, **kwargs):
+        if collection == services.settings.collection:
+            written.extend(p.payload["doc_id"] for p in points)
+        return real(collection, points=points, **kwargs)
+
+    monkeypatch.setattr(services.qdrant, "upsert", upsert)
+    docs = load_folder(KB)
+    docs[0] = docs[0].model_copy(update={"title": "New title"})
+    ingest_documents(docs, qdrant=services.qdrant, embedder=services.llm,
+                     settings=services.settings)
+    assert set(written) == {docs[0].doc_id}

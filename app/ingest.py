@@ -20,7 +20,7 @@ from app.frontmatter import parse_front_matter
 from app.llm import Embedder
 from app.schemas import Chunk, Document, IngestResponse
 from app.sparse import doc_length, encode_document
-from app.store import (bump_corpus_version, delete_doc, ensure_collections, get_meta,
+from app.store import (bump_corpus_version, delete_stale, ensure_collections, get_meta,
                        scroll_payloads, set_meta, update_sparse, upsert_chunks)
 
 log = logging.getLogger(__name__)
@@ -81,20 +81,24 @@ def ingest_documents(docs: list[Document], *, qdrant: QdrantClient, embedder: Em
         c.embed_hash = embed_hash(c, settings)
         c.bm25_len = doc_length(c.embed_text)
 
-    # Embed before deleting anything, so a failed Gemini call leaves the old index intact.
+    # Embed before writing anything, so a failed Gemini call leaves the old index intact.
     # Chunks whose text, model and dimension are unchanged reuse their stored vector.
-    known = stored_vectors(qdrant, settings, chunks)
+    stored = stored_points(qdrant, settings, chunks)
+    known = reusable_vectors(stored, chunks)
     todo = [c for c in chunks if c.chunk_id not in known]
     fresh = embedder.embed([c.embed_text for c in todo], "RETRIEVAL_DOCUMENT") if todo else []
     known.update({c.chunk_id: v for c, v in zip(todo, fresh)})
-    dense = [known[c.chunk_id] for c in chunks]
 
-    for doc_id in ids:  # replace, don't duplicate, when a document is ingested again
-        delete_doc(qdrant, settings, doc_id)
-
-    avgdl, refresh = choose_avgdl(qdrant, settings, chunks)
-    sparse = [encode_document(c.embed_text, avgdl) for c in chunks]
-    upsert_chunks(qdrant, settings, chunks, dense, sparse)
+    # Write only what changed. Rewriting identical chunks would shift BM25 scores on a Qdrant
+    # server, which counts the replaced copies in its word statistics until it cleans them up.
+    avgdl, refresh = choose_avgdl(qdrant, settings, chunks, set(ids))
+    same_avgdl = get_meta(qdrant, settings).get("avgdl") == avgdl
+    embedded = {c.chunk_id for c in todo}
+    changed = [c for c in chunks if not same_avgdl or c.chunk_id in embedded
+               or stored[c.chunk_id].payload != c.model_dump()]
+    upsert_chunks(qdrant, settings, changed, [known[c.chunk_id] for c in changed],
+                  [encode_document(c.embed_text, avgdl) for c in changed])
+    delete_stale(qdrant, settings, ids, keep=[c.chunk_id for c in chunks])
     if refresh:
         n = refresh_sparse(qdrant, settings, avgdl, skip={c.chunk_id for c in chunks})
         log.info("average chunk length moved to %.1f; re-encoded %d other chunks", avgdl, n)
@@ -107,15 +111,16 @@ def ingest_documents(docs: list[Document], *, qdrant: QdrantClient, embedder: Em
                           corpus_version=version, doc_ids=ids)
 
 
-def choose_avgdl(qdrant: QdrantClient, settings: Settings,
-                 new_chunks: list[Chunk]) -> tuple[float, bool]:
+def choose_avgdl(qdrant: QdrantClient, settings: Settings, new_chunks: list[Chunk],
+                 new_doc_ids: set[str]) -> tuple[float, bool]:
     """Pick the average chunk length for BM25 and say whether older chunks need re-encoding.
 
-    Call after the re-ingested documents' old points are deleted, so the collection holds
-    only the chunks that stay. A partial ingest keeps the stored avgdl (old chunks stay
+    The documents being ingested count with their new chunks, all others with their stored
+    ones. A partial ingest keeps the stored avgdl (old chunks stay
     comparable) unless the true average has drifted by more than AVGDL_DRIFT.
     """
-    others = [p.get("bm25_len") for _, p in scroll_payloads(qdrant, settings, ["bm25_len"])]
+    others = [p.get("bm25_len") for _, p in scroll_payloads(qdrant, settings, ["bm25_len", "doc_id"])
+              if p.get("doc_id") not in new_doc_ids]
     lengths = [c.bm25_len for c in new_chunks] + [n for n in others if n]
     actual = sum(lengths) / len(lengths) if lengths else 1.0
     stored = get_meta(qdrant, settings).get("avgdl")
@@ -149,16 +154,19 @@ def embed_hash(chunk: Chunk, settings: Settings) -> str:
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
 
 
-def stored_vectors(qdrant: QdrantClient, settings: Settings,
-                   chunks: list[Chunk]) -> dict[str, list[float]]:
-    """Dense vectors already in Qdrant for chunks whose embed_hash has not changed."""
+def stored_points(qdrant: QdrantClient, settings: Settings, chunks: list[Chunk]) -> dict:
+    """The points already in Qdrant under these chunks' ids."""
     if not chunks:
         return {}
-    wanted = {c.chunk_id: c.embed_hash for c in chunks}
-    points = qdrant.retrieve(settings.collection, ids=list(wanted),
-                             with_payload=["embed_hash"], with_vectors=["dense"])
-    return {str(p.id): p.vector["dense"] for p in points
-            if (p.payload or {}).get("embed_hash") == wanted.get(str(p.id))
+    points = qdrant.retrieve(settings.collection, ids=[c.chunk_id for c in chunks],
+                             with_payload=True, with_vectors=["dense"])
+    return {str(p.id): p for p in points}
+
+
+def reusable_vectors(stored: dict, chunks: list[Chunk]) -> dict[str, list[float]]:
+    """Dense vectors of stored chunks whose text and embedding settings have not changed."""
+    return {c.chunk_id: p.vector["dense"] for c in chunks
+            if (p := stored.get(c.chunk_id)) and (p.payload or {}).get("embed_hash") == c.embed_hash
             and isinstance(p.vector, dict) and "dense" in p.vector}
 
 

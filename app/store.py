@@ -75,14 +75,12 @@ def _create_cache(client: QdrantClient, s: Settings) -> None:
                                     field_schema=models.PayloadSchemaType.KEYWORD)
 
 
-def doc_filter(doc_id: str) -> models.Filter:
-    return models.Filter(must=[models.FieldCondition(
-        key="doc_id", match=models.MatchValue(value=doc_id))])
-
-
-def delete_doc(client: QdrantClient, s: Settings, doc_id: str) -> None:
-    client.delete(s.collection, points_selector=models.FilterSelector(filter=doc_filter(doc_id)),
-                  wait=True)
+def delete_stale(client: QdrantClient, s: Settings, doc_ids: list[str], keep: list[str]) -> None:
+    """Remove the documents' chunks that are not in `keep` (a new version has fewer chunks)."""
+    client.delete(s.collection, wait=True, points_selector=models.FilterSelector(
+        filter=models.Filter(
+            must=[models.FieldCondition(key="doc_id", match=models.MatchAny(any=doc_ids))],
+            must_not=[models.HasIdCondition(has_id=keep)])))
 
 
 def _vectors(dense: list[float], sparse: models.SparseVector) -> dict:
