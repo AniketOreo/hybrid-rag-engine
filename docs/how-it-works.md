@@ -123,6 +123,17 @@ Start it with `uvicorn app.main:app` and open `http://localhost:8000/docs` for i
 - **Concurrency:** embedded Qdrant (`memory` and `local`) isn't thread-safe. A stress test of 400 requests on 8 threads failed dozens of times with `IndexError` and SQLite errors, so its calls go through a lock; the same test now passes with no errors. A Qdrant server doesn't need the lock.
 - **Limits:** the rate limiter counts in memory, so it covers one server process.
 
+## Demo website
+
+Plain HTML, CSS and JavaScript in `app/static`, served by the API itself, so there is nothing to build.
+
+- **Ask** sends `/search` and `/query` together. The search result appears first; the answer follows when Gemini has written it. Yellow always means "used as evidence".
+- **The 3D map** (`GET /map`) reduces each chunk's 768 embedding numbers to 3 with PCA, so nearby dots are roughly about the same thing. Three.js draws it; `vendor/three.min.js` is Three.js 0.187 bundled with esbuild from only the classes `map.js` imports.
+- **Evaluation** shows `reports/latest.json` (`GET /eval/latest`). **Live stats** shows `GET /stats`: counts and timings since the server started.
+- **No Gemini at startup:** `LOAD_INDEX` fills an empty index from `index/points.jsonl`.
+- **When Gemini can't answer** and `PUBLIC_DEMO=true`, an example question gets its saved answer from `demo/examples.json`, marked with its date. Other questions get an honest error.
+- **Visitor addresses:** behind a proxy, `CLIENT_IP_HEADER` names the header to use for the rate limit. It must be one the proxy always overwrites, or visitors could dodge the limit.
+
 ## Dataset
 
 The sample knowledge base in `data/kb/` documents **Orbitly**, a made-up cloud API platform. Because Orbitly is fictional, Gemini can't answer from its training data: every correct answer has to come from retrieval, so the faithfulness and recall scores mean something.

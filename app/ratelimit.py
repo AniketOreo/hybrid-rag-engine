@@ -1,10 +1,13 @@
-"""In-memory limit on requests per client per minute (one server process)."""
+"""In-memory limits for one server process: requests per client per minute, answers per day."""
 from __future__ import annotations
 
 import threading
 import time
 from collections import deque
+from datetime import UTC, date, datetime
 from typing import Callable
+
+from app.errors import DailyLimitReached
 
 WINDOW_S = 60
 MAX_CLIENTS = 10_000    # above this, forget clients that have been idle for a whole window
@@ -32,3 +35,23 @@ class RateLimiter:
                 return WINDOW_S - (now - q[0])
             q.append(now)
             return 0
+
+
+class DailyLimit:
+    """Caps how many answers Gemini writes per day (UTC). 0 means no limit."""
+
+    def __init__(self, per_day: int, today: Callable[[], date] = lambda: datetime.now(UTC).date()):
+        self.per_day = per_day
+        self.today = today
+        self.day, self.used = today(), 0
+        self.lock = threading.Lock()
+
+    def take(self) -> None:
+        if self.per_day <= 0:
+            return
+        with self.lock:
+            if self.today() != self.day:
+                self.day, self.used = self.today(), 0
+            if self.used >= self.per_day:
+                raise DailyLimitReached("today's live answers are used up, please try again tomorrow")
+            self.used += 1

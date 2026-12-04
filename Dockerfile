@@ -10,6 +10,9 @@ RUN python -c "from flashrank import Ranker; Ranker('ms-marco-MiniLM-L-12-v2', c
 
 COPY app ./app
 COPY data ./data
+COPY index ./index
+COPY demo ./demo
+COPY reports/latest.json ./reports/latest.json
 
 RUN useradd --uid 1000 app
 USER app

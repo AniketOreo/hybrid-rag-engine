@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     cache_threshold: float = 0.95    # checked with scripts/calibrate_cache.py
     cache_ttl_days: float = 7
     reranker_model: str = "ms-marco-MiniLM-L-12-v2"
+    reranker_enabled: bool = True    # off: hybrid_rerank mode is unavailable
     reranker_cache_dir: str = "models"
     reranker_max_length: int = 512   # tokens per (question, passage) pair before truncation
 
@@ -52,6 +53,11 @@ class Settings(BaseSettings):
     admin_key: str = ""               # when set, POST /ingest needs it in X-Admin-Key
     public_demo: bool = False         # POST /ingest is never open, even without an admin_key
     rate_limit_per_minute: int = 30   # /query and /search, per client IP; 0 turns it off
+    client_ip_header: str = ""        # set by the host's proxy, e.g. CF-Connecting-IP
+    daily_answers: int = 0            # answers Gemini may write per day; 0 means no limit
+
+    # A file from scripts/build_index.py, loaded at startup when the index is empty
+    load_index: str = ""
 
 
 @lru_cache

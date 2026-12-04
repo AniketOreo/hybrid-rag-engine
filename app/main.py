@@ -1,4 +1,5 @@
-"""FastAPI app: /query, /search, /ingest, /health. Interactive docs at /docs.
+"""FastAPI app: /query, /search, /ingest, /health, and the demo website (app/demo.py) at /.
+Interactive docs at /docs.
 
 Run:  uvicorn app.main:app --reload
 
@@ -14,14 +15,19 @@ import math
 import threading
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 from time import perf_counter
 
 from fastapi import Depends, FastAPI, Request, Security
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
+from fastapi.staticfiles import StaticFiles
 from qdrant_client.http.exceptions import ApiException
 
-from app.errors import AppError, BadRequest, Conflict, Forbidden, RateLimited
+from app import demo
+from app.errors import (AppError, BadRequest, Conflict, DailyLimitReached, Forbidden, NotConfigured,
+                        RateLimited, UpstreamError)
 from app.ingest import ingest_documents, load_folder, resolve_ingest_path
 from app.pipeline import answer
 from app.ratelimit import RateLimiter
@@ -29,6 +35,8 @@ from app.retrieval import elapsed_ms, retrieve
 from app.schemas import (IngestRequest, IngestResponse, QueryRequest, QueryResponse,
                          RetrievalResult, SearchRequest)
 from app.services import Services, build_services
+from app.snapshot import load_index
+from app.stats import Stats
 from app.store import count_points, ensure_collections, get_meta
 
 log = logging.getLogger(__name__)
@@ -60,9 +68,12 @@ def require_admin(request: Request, key: str | None = Security(admin_key_header)
 
 
 def limit_rate(request: Request) -> None:
-    """The client IP comes from the connection, never straight from X-Forwarded-For, which
-    anyone can fake. Behind a proxy, run uvicorn with --forwarded-allow-ips."""
-    wait = request.app.state.limiter.wait_time(request.client.host if request.client else "?")
+    """The client IP comes from the connection. Behind a proxy that is the proxy's own address,
+    so CLIENT_IP_HEADER names a header the proxy always overwrites. X-Forwarded-For is not one:
+    anyone can send it."""
+    header = svc(request).settings.client_ip_header
+    client = (header and request.headers.get(header)) or (request.client.host if request.client else "?")
+    wait = request.app.state.limiter.wait_time(client)
     if wait > 0:
         raise RateLimited("too many requests, please slow down", retry_after=wait)
 
@@ -86,12 +97,20 @@ def create_app(services: Services | None = None) -> FastAPI:
         app.state.services = s
         app.state.limiter = RateLimiter(s.settings.rate_limit_per_minute)
         app.state.ingest_lock = threading.Lock()
+        app.state.stats = Stats()
+        app.state.map = (None, [])
         ensure_collections(s.qdrant, s.settings)
+        if s.settings.load_index:
+            n = load_index(s.qdrant, s.settings, Path(s.settings.load_index))
+            log.info("loaded %d chunks from %s", n, s.settings.load_index)
         yield
         if owned:
             s.qdrant.close()
 
-    app = FastAPI(title="Hybrid RAG Engine", version="0.8.0", lifespan=lifespan)
+    app = FastAPI(title="Hybrid RAG Engine", version="1.0.0", lifespan=lifespan)
+    app.add_middleware(GZipMiddleware)
+    app.include_router(demo.router)
+    app.mount("/static", StaticFiles(directory=demo.STATIC), name="static")
 
     @app.middleware("http")
     async def request_log(request: Request, call_next):
@@ -106,6 +125,8 @@ def create_app(services: Services | None = None) -> FastAPI:
             log.exception("unexpected error, request_id=%s", request_id)
             response = error_response(request, 500, "internal error")
         response.headers["X-Request-ID"] = request_id
+        if request.url.path == "/query":
+            app.state.stats.record(response.status_code, request.state.log)
         log.info(json.dumps({"request_id": request_id, "method": request.method,
                              "path": request.url.path, "status": response.status_code,
                              "ms": elapsed_ms(started), **request.state.log}))
@@ -133,8 +154,15 @@ def create_app(services: Services | None = None) -> FastAPI:
     @app.post("/query", response_model=QueryResponse, dependencies=[Depends(limit_rate)])
     def query(body: QueryRequest, request: Request):
         """Answer a question from the ingested documents, with citations."""
-        r = answer(body.question, body.mode, body.filters, services=svc(request),
-                   debug=body.debug, use_cache=body.use_cache)
+        try:
+            r = answer(body.question, body.mode, body.filters, services=svc(request),
+                       debug=body.debug, use_cache=body.use_cache)
+        except (UpstreamError, NotConfigured, DailyLimitReached) as e:
+            r = demo.saved_answer(body) if svc(request).settings.public_demo else None
+            if r is None:
+                raise
+            request.state.log.update(saved=True, error=f"{type(e).__name__}: {e}")
+            return r
         request.state.log.update(mode=r.mode, cache_hit=r.cache_hit, answerable=r.answerable,
                                  citations=len(r.citations), latency_ms=r.latency_ms)
         return r

@@ -18,6 +18,10 @@ class Forbidden(AppError):
     status = 403
 
 
+class NotFound(AppError):
+    status = 404
+
+
 class Conflict(AppError):
     status = 409
 
@@ -41,4 +45,8 @@ class UpstreamBusy(UpstreamError):
 
 
 class NotConfigured(AppError, RuntimeError):
+    status = 503
+
+
+class DailyLimitReached(AppError):
     status = 503

@@ -143,3 +143,4 @@ class QueryResponse(BaseModel):
     latency_ms: dict[str, float]     # per stage, plus total
     notes: list[str] = Field(default_factory=list)
     trace: RetrievalResult | None = None   # debug only
+    saved_at: str | None = None      # set when this is a stored example, not a live answer

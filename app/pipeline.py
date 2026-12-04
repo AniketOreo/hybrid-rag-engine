@@ -17,6 +17,11 @@ log = logging.getLogger(__name__)
 STAGES = ("embed", "cache_lookup", "retrieve", "rerank", "generate")
 
 
+def generate(question: str, context: str, services: Services) -> str:
+    services.daily.take()
+    return services.llm.generate(question, context)
+
+
 def answer(question: str, mode: Mode = "hybrid", filters: dict | None = None, *,
            services: Services, debug: bool = False, use_cache: bool = True) -> QueryResponse:
     """debug always runs the full pipeline, so its trace shows real work."""
@@ -47,10 +52,10 @@ def answer(question: str, mode: Mode = "hybrid", filters: dict | None = None, *,
     if result.final:
         t = perf_counter()
         context = format_context(result.final)
-        text = services.llm.generate(question, context)
+        text = generate(question, context, services)
         if not is_dont_know(text) and not extract_citations(text, result.final):
             log.info("answer had no citations; asking once more: %r", question)
-            text = services.llm.generate(question, context)
+            text = generate(question, context, services)
         latency["generate"] = elapsed_ms(t)
     else:  # e.g. a filter that matches nothing: there is nothing to ground an answer in
         text = DONT_KNOW

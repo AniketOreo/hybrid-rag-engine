@@ -4,6 +4,8 @@
 
 A FastAPI service that answers questions from your own documents, with a citation for every claim, plus an evaluation harness that measures how well it does. Built from scratch in Python with Gemini and Qdrant, without LangChain, LangGraph or LlamaIndex.
 
+![The demo website: an answer with its source, a 3D map of the documents, and the rankings that found it](docs/images/demo.png)
+
 ```mermaid
 flowchart LR
     Q([Question]) --> E[Gemini embedding]
@@ -32,7 +34,7 @@ py -3.12 -m venv .venv
 pip install -r requirements.txt
 Copy-Item .env.example .env          # then put your key after GEMINI_API_KEY=
 python -m app.ingest data/kb         # builds the index in ./qdrant_data
-uvicorn app.main:app                 # http://localhost:8000/docs
+uvicorn app.main:app                 # website: http://localhost:8000, API: /docs
 ```
 
 Or with Docker, which also runs a real Qdrant server:
@@ -87,6 +89,17 @@ python -m eval.run_eval --retrieval-only   # fast: no answers, no judge
 
 Every reply is saved in `.eval_cache/`, so an interrupted run continues and a re-run makes no API calls.
 
+## Put the demo online
+
+`render.yaml` sets everything up on [Render](https://render.com)'s free plan:
+
+1. In Render, choose **New > Blueprint** and pick this repository.
+2. Paste your Gemini key when it asks for `GEMINI_API_KEY`.
+
+From then on, every push to `main` that passes CI is deployed. The free server sleeps after 15 idle minutes and takes about a minute to wake up. Reranking is off there because it needs more processor than the plan has.
+
+The public site is protected: loading documents needs the admin key, each visitor gets about 10 questions a minute, Gemini writes at most 300 answers a day, and the example questions have saved answers for when Gemini can't reply. After changing the documents, run `python scripts/build_index.py` and `python scripts/build_examples.py`.
+
 ## Design decisions
 
 | Decision | Why |
@@ -123,10 +136,12 @@ The tests cover 96% of the code. To check that they catch bugs, 28 key lines wer
 ## Project layout
 
 ```
-app/        the service
+app/        the service, and the website in app/static
 eval/       evaluation harness
 data/       sample documents, exam questions, cache test pairs
-scripts/    dataset validation, cache calibration, judge check, smoke test
+index/      the sample documents, already chunked and embedded
+demo/       saved answers to the example questions
+scripts/    index and example builders, dataset and cache checks, smoke test
 tests/      unit, integration, slow and live tests
 reports/    latest evaluation results
 docs/       how each part works

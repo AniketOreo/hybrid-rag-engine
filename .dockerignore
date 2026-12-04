@@ -4,4 +4,7 @@
 !constraints.txt
 !app
 !data/kb
+!index
+!demo
+!reports/latest.json
 **/__pycache__

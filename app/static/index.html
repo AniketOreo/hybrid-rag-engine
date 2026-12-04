@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid RAG Engine: answers with evidence</title>
+<meta name="description" content="Ask a question about the documents and see the answer, its sources, and how two searches found them.">
+<meta name="theme-color" content="#10313a">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/vendor/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/styles.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#ask"><img src="/static/icon.svg" alt="" width="28" height="28">Hybrid RAG Engine</a>
+  <nav aria-label="Pages">
+    <a href="#ask">Ask</a>
+    <a href="#evaluation">Evaluation</a>
+    <a href="#stats">Live stats</a>
+    <a href="#about">How it works</a>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+<div data-page="ask">
+  <section class="band">
+    <div class="band-text">
+      <h1>Ask the Orbitly docs</h1>
+      <p>Orbitly is a made-up API company. Its 10 help pages are the only thing this engine may answer from, and every claim shows its source.</p>
+      <form id="ask-form">
+        <div class="field">
+          <label class="sr" for="question">Your question</label>
+          <input id="question" name="question" maxlength="500" required autocomplete="off" enterkeyhint="search" placeholder="How do I rotate an API key?">
+          <button type="submit">Ask</button>
+        </div>
+        <fieldset class="modes">
+          <legend>Search by</legend>
+          <label><input type="radio" name="mode" value="dense"><span>Meaning</span></label>
+          <label><input type="radio" name="mode" value="hybrid" checked><span>Meaning + keywords</span></label>
+          <label><input type="radio" name="mode" value="hybrid_rerank"><span>Both, then rerank</span></label>
+        </fieldset>
+      </form>
+    </div>
+    <div class="map">
+      <canvas id="map" role="img" aria-label="3D map of every section in the docs. Sections about similar things sit close together."></canvas>
+      <p id="map-label" hidden></p>
+      <p class="map-key"><span class="dot"></span>a section of the docs <span class="dot found"></span>found <span class="dot used"></span>used in the answer</p>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="examples" id="examples" hidden><h2>Try one of these</h2><ul></ul></div>
+    <section class="result" id="result" hidden>
+      <div class="answer" aria-live="polite" id="answer"></div>
+      <div class="sources" id="sources"></div>
+    </section>
+    <section class="work" id="work" hidden></section>
+  </div>
+</div>
+
+<div data-page="evaluation" class="wrap page" hidden></div>
+<div data-page="stats" class="wrap page" hidden></div>
+
+<div data-page="about" class="wrap page" hidden>
+  <h1>How it works</h1>
+  <p class="lead">A language model on its own can sound sure and be wrong. This engine looks things up first, hands the model only the best passages, and makes it point to them.</p>
+  <div class="about">
+    <svg viewBox="0 0 350 560" role="img" aria-label="A question is turned into numbers and checked against earlier questions. New questions go to two searches at once. Their results are combined, the best 5 sections go to Gemini, and Gemini writes the cited answer.">
+      <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 8 4 0 8z"/></marker></defs>
+      <g class="wires">
+        <path d="M170 48v28"/><path d="M170 124v28"/>
+        <path d="M170 200c0 24-85 14-85 38"/><path class="m" d="M85 238v1"/>
+        <path d="M170 200c0 24 85 14 85 38"/>
+        <path class="m" d="M85 288c0 26 85 12 85 38"/><path class="k" d="M255 288c0 26-85 12-85 38"/>
+        <path d="M170 376v36"/><path d="M170 460v36"/>
+        <path class="skip-wire" d="M262 176h82v346h-82"/>
+      </g>
+      <g class="boxes">
+        <rect x="80" y="4" width="180" height="44" rx="6"/><text x="170" y="31">Your question</text>
+        <rect x="80" y="80" width="180" height="44" rx="6"/><text x="170" y="107">Turned into numbers</text>
+        <rect x="80" y="156" width="180" height="44" rx="6"/><text x="170" y="183">Asked before?</text>
+        <rect class="m" x="8" y="242" width="154" height="46" rx="6"/><text x="85" y="270">Meaning search</text>
+        <rect class="k" x="178" y="242" width="154" height="46" rx="6"/><text x="255" y="270">Keyword search</text>
+        <rect class="c" x="80" y="330" width="180" height="46" rx="6"/><text x="170" y="358">Rankings combined</text>
+        <rect x="80" y="416" width="180" height="44" rx="6"/><text x="170" y="443">Best 5 go to Gemini</text>
+        <rect class="u" x="80" y="500" width="180" height="46" rx="6"/><text x="170" y="528">Answer with sources</text>
+        <text class="small" x="268" y="168">yes</text>
+      </g>
+    </svg>
+    <dl>
+      <dt>Two searches, not one</dt>
+      <dd>Meaning search understands “swap my secret” as “rotate an API key”. Keyword search finds exact codes such as <code>ERR_REGION_LOCKED</code>. Reciprocal Rank Fusion merges the two rankings.</dd>
+      <dt>A memory for repeat questions</dt>
+      <dd>If someone already asked the same thing, the earlier answer comes back without asking Gemini to write it again. Similar wording is not enough: codes, numbers and opposites must match too.</dd>
+      <dt>Evidence or nothing</dt>
+      <dd>Gemini may only use the passages it is given and must cite them. If the answer isn’t there, it says it doesn’t know.</dd>
+      <dt>Checked by another company’s model</dt>
+      <dd>Gemini doesn’t grade its own answers: a model from a different company checks every claim against the docs. <a href="#evaluation">See the results</a>.</dd>
+      <dt>Built from scratch</dt>
+      <dd>Python, FastAPI, Qdrant and Gemini, without LangChain, LangGraph or LlamaIndex. Other programs can use it too: <a href="/docs">API reference</a>.</dd>
+    </dl>
+  </div>
+</div>
+</main>
+<div id="tip-box" class="tip" role="tooltip" hidden></div>
+</body>
+</html>
