@@ -1,13 +1,13 @@
 {
- "created_at": "2026-12-04T16:21:09+00:00",
- "git_commit": "14315db2422758e96cda1f5a924afc53200e8e57",
+ "created_at": "2026-12-04T17:09:32+00:00",
+ "git_commit": "76100c09c0f8ad9a0b1ab02bbfe915c8c1faae92",
  "uncommitted_changes": false,
  "dataset": "eval-v1",
  "settings": {
   "embed_model": "gemini-embedding-001",
   "embed_dim": 768,
   "gen_model": "gemini-3.5-flash-lite",
-  "judge_model": "gemini-3.5-flash",
+  "judge_model": "openai/gpt-oss-120b",
   "reranker_model": "ms-marco-MiniLM-L-12-v2",
   "candidates_k": 25,
   "final_k": 5,
@@ -24,17 +24,17 @@
    "section_recall@3": 0.9,
    "section_recall@5": 0.9666666666666667,
    "section_mrr": 0.8388888888888889,
-   "p95_search_ms": 1.639999999999999,
+   "p95_search_ms": 2.1599999999999997,
    "context_tokens": 805.6,
    "candidate_tokens": 3589.5333333333333,
    "faithfulness": 1.0,
    "judged": "15/15",
-   "claims_supported": "49/49",
+   "claims_supported": "44/44",
    "uncited_answers": 0,
    "wrongly_refused": "0/15",
    "correctly_refused": "3/3",
-   "p50_total_ms": 4011.0,
-   "p95_total_ms": 10877.81
+   "p50_total_ms": 4011.5,
+   "p95_total_ms": 10877.92
   },
   "hybrid": {
    "questions": 15,
@@ -46,17 +46,17 @@
    "section_recall@3": 0.8666666666666667,
    "section_recall@5": 0.9333333333333333,
    "section_mrr": 0.8277777777777777,
-   "p95_search_ms": 3.28,
+   "p95_search_ms": 5.18,
    "context_tokens": 858.5333333333333,
    "candidate_tokens": 3719.866666666667,
-   "faithfulness": null,
-   "judged": "3/15",
-   "claims_supported": "8/8",
+   "faithfulness": 1.0,
+   "judged": "15/15",
+   "claims_supported": "45/45",
    "uncited_answers": 0,
    "wrongly_refused": "0/15",
    "correctly_refused": "3/3",
-   "p50_total_ms": 5020.4,
-   "p95_total_ms": 31242.989999999947
+   "p50_total_ms": 5021.2,
+   "p95_total_ms": 31244.20999999995
   },
   "hybrid_rerank": {
    "questions": 15,
@@ -68,17 +68,17 @@
    "section_recall@3": 0.7666666666666667,
    "section_recall@5": 0.8333333333333334,
    "section_mrr": 0.6577777777777778,
-   "p95_search_ms": 1155.26,
+   "p95_search_ms": 1199.0399999999997,
    "context_tokens": 883.4666666666667,
    "candidate_tokens": 3719.866666666667,
-   "faithfulness": null,
-   "judged": "0/15",
-   "claims_supported": "0/0",
+   "faithfulness": 1.0,
+   "judged": "15/15",
+   "claims_supported": "43/43",
    "uncited_answers": 0,
    "wrongly_refused": "0/15",
    "correctly_refused": "3/3",
-   "p50_total_ms": 4157.299999999999,
-   "p95_total_ms": 17536.539999999997
+   "p50_total_ms": 4102.599999999999,
+   "p95_total_ms": 17577.5
   }
  },
  "rows": [
@@ -88,9 +88,9 @@
    "type": "keyword",
    "question": "What does ERR_QUOTA_429 mean and what should my client do?",
    "search_ms": [
-    1.2,
-    1.7,
-    1.2
+    2.3,
+    1.8,
+    1.7
    ],
    "context_tokens": 1076,
    "candidate_tokens": 3758,
@@ -124,21 +124,21 @@
    "answer": "`ERR_QUOTA_429` means that the workspace has exceeded its requests-per-minute (RPM) quota, including the burst allowance, or that a Free workspace has exceeded its monthly limit of 100,000 requests [1][2]. Your client should wait for the number of whole seconds specified in the `Retry-After` header before sending the next request [1][2]. After waiting, you should retry the request with exponential backoff [1].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 3161.8,
+   "total_ms": 3162.4,
    "faithfulness": 1.0,
    "claims": [
     {
-     "claim": "ERR_QUOTA_429 means that a workspace has exceeded its requests-per-minute (RPM) quota, including the burst allowance.",
+     "claim": "`ERR_QUOTA_429` means that the workspace has exceeded its requests-per-minute (RPM) quota, including the burst allowance.",
      "evidence": "Orbitly returns HTTP 429 with error code `ERR_QUOTA_429` when a workspace exceeds its RPM quota, including the burst allowance.",
      "supported": true
     },
     {
-     "claim": "ERR_QUOTA_429 can indicate that a Free workspace has exceeded its monthly limit of 100,000 requests.",
+     "claim": "`ERR_QUOTA_429` means that a Free workspace has exceeded its monthly limit of 100,000 requests.",
      "evidence": "Free: requests beyond 100,000 in a month are rejected with `ERR_QUOTA_429`.",
      "supported": true
     },
     {
-     "claim": "Your client should wait for the number of whole seconds specified in the Retry-After header before sending the next request.",
+     "claim": "Your client should wait for the number of whole seconds specified in the `Retry-After` header before sending the next request.",
      "evidence": "The response includes a `Retry-After` header: the number of whole seconds to wait before sending the next request.",
      "supported": true
     },
@@ -155,9 +155,9 @@
    "type": "keyword",
    "question": "When does the API return ERR_REGION_LOCKED?",
    "search_ms": [
-    0.9,
-    1.0,
-    0.8
+    1.4,
+    1.6,
+    1.2
    ],
    "context_tokens": 1031,
    "candidate_tokens": 3781,
@@ -191,12 +191,17 @@
    "answer": "The API returns `ERR_REGION_LOCKED` (HTTP 403) when a project uses strict data residency and a request for that project is sent to another region's endpoint or the global endpoint instead of the project's own region endpoint [1][2].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 4011.0,
+   "total_ms": 4011.5,
    "faithfulness": 1.0,
    "claims": [
     {
-     "claim": "The API returns ERR_REGION_LOCKED (HTTP 403) when a project uses strict data residency and a request for that project is sent to another region's endpoint or the global endpoint instead of the project's own region endpoint.",
-     "evidence": "A request that arrives through another region's endpoint or through the global endpoint is not forwarded; it is rejected with ERR_REGION_LOCKED (HTTP 403).",
+     "claim": "The API returns ERR_REGION_LOCKED (HTTP 403).",
+     "evidence": "`ERR_REGION_LOCKED` | 403 | The project uses strict data residency and the request was sent to another region's endpoint.",
+     "supported": true
+    },
+    {
+     "claim": "ERR_REGION_LOCKED occurs when a project uses strict data residency and a request is sent to another region's endpoint or the global endpoint instead of the project's own region endpoint.",
+     "evidence": "A request that arrives through another region's endpoint or through the global endpoint is not forwarded; it is rejected with `ERR_REGION_LOCKED` (HTTP 403).",
      "supported": true
     }
    ]
@@ -207,9 +212,9 @@
    "type": "keyword",
    "question": "What is the default value of max_inflight_requests in the Python SDK, and what is the highest value allowed?",
    "search_ms": [
-    1.1,
-    1.1,
-    1.2
+    1.7,
+    1.3,
+    1.5
    ],
    "context_tokens": 816,
    "candidate_tokens": 3719,
@@ -243,22 +248,17 @@
    "answer": "The default value of `max_inflight_requests` in the Python SDK is 8 [4]. The highest allowed value is 50, as values above 50 raise a `ValueError` [1].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 2210.6,
+   "total_ms": 2211.0,
    "faithfulness": 1.0,
    "claims": [
     {
      "claim": "The default value of max_inflight_requests in the Python SDK is 8.",
-     "evidence": "| `max_inflight_requests` | `8` | Most requests the client keeps open at once. Extra calls wait in a queue. |",
+     "evidence": "`max_inflight_requests` | `8` (source 4)",
      "supported": true
     },
     {
      "claim": "The highest allowed value for max_inflight_requests is 50.",
-     "evidence": "`max_inflight_requests` accepts values from 1 to 50.",
-     "supported": true
-    },
-    {
-     "claim": "Values above 50 raise a ValueError.",
-     "evidence": "Values above 50 raise `ValueError`, because the API allows at most 50 requests in flight per key and anything higher would only produce `ERR_CONCURRENCY_429`.",
+     "evidence": "`max_inflight_requests` accepts values from 1 to 50. Values above 50 raise `ValueError` (source 1)",
      "supported": true
     }
    ]
@@ -269,9 +269,9 @@
    "type": "keyword",
    "question": "How long does Orbitly remember an Idempotency-Key?",
    "search_ms": [
-    0.9,
-    0.8,
-    0.8
+    1.4,
+    1.3,
+    1.9
    ],
    "context_tokens": 792,
    "candidate_tokens": 4091,
@@ -305,11 +305,11 @@
    "answer": "Orbitly remembers each idempotency key and the response it produced for 24 hours [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 2912.5,
+   "total_ms": 2913.1,
    "faithfulness": 1.0,
    "claims": [
     {
-     "claim": "Orbitly remembers each idempotency key and the response it produced for 24 hours.",
+     "claim": "Orbitly remembers each idempotency key and the response it produced for 24 hours",
      "evidence": "Orbitly remembers each key, together with the response it produced, for 24 hours.",
      "supported": true
     }
@@ -321,9 +321,9 @@
    "type": "keyword",
    "question": "What does the rotation_grace_hours option control, and what are its default and maximum?",
    "search_ms": [
-    1.1,
-    1.2,
-    1.1
+    2.0,
+    1.9,
+    1.7
    ],
    "context_tokens": 834,
    "candidate_tokens": 4267,
@@ -357,21 +357,16 @@
    "answer": "The `rotation_grace_hours` option controls the grace period during which the old secret continues to work after a key is rotated [1]. Its default value is 24 hours, and the maximum is 72 hours [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 1595.6999999999998,
+   "total_ms": 1596.5,
    "faithfulness": 1.0,
    "claims": [
     {
-     "claim": "The rotation_grace_hours option controls the grace period during which the old secret continues to work after a key is rotated.",
-     "evidence": "The old secret keeps working for the grace period set by `rotation_grace_hours`, which gives you time to deploy the new secret everywhere.",
+     "claim": "The `rotation_grace_hours` option controls the grace period during which the old secret continues to work after a key is rotated.",
+     "evidence": "The old secret keeps working for the grace period set by `rotation_grace_hours`.",
      "supported": true
     },
     {
-     "claim": "The default value of rotation_grace_hours is 24 hours.",
-     "evidence": "The default grace period is 24 hours and the maximum is 72 hours.",
-     "supported": true
-    },
-    {
-     "claim": "The maximum value of rotation_grace_hours is 72 hours.",
+     "claim": "Its default value is 24 hours, and the maximum is 72 hours.",
      "evidence": "The default grace period is 24 hours and the maximum is 72 hours.",
      "supported": true
     }
@@ -383,9 +378,9 @@
    "type": "paraphrase",
    "question": "Our calls start getting turned away whenever traffic suddenly jumps. What is going on?",
    "search_ms": [
-    0.9,
-    1.7,
-    1.8
+    1.6,
+    1.6,
+    1.6
    ],
    "context_tokens": 957,
    "candidate_tokens": 4083,
@@ -419,21 +414,21 @@
    "answer": "When your workspace exceeds its requests-per-minute (RPM) quota—including the burst allowance—Orbitly returns an HTTP 429 status with the `ERR_QUOTA_429` error code [1]. Common causes for this include a batch job starting all at once, a retry loop without backoff, or many workers sharing a workspace without coordination [1]. If a single key has more than 50 requests in flight, Orbitly instead returns an `ERR_CONCURRENCY_429` error [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 10605.2,
+   "total_ms": 10605.100000000002,
    "faithfulness": 1.0,
    "claims": [
     {
-     "claim": "When your workspace exceeds its requests-per-minute (RPM) quota, including the burst allowance, Orbitly returns an HTTP 429 status with the ERR_QUOTA_429 error code.",
+     "claim": "When a workspace exceeds its requests-per-minute (RPM) quota—including the burst allowance—Orbitly returns an HTTP 429 status with the ERR_QUOTA_429 error code.",
      "evidence": "Orbitly returns HTTP 429 with error code `ERR_QUOTA_429` when a workspace exceeds its RPM quota, including the burst allowance.",
      "supported": true
     },
     {
-     "claim": "Common causes for ERR_QUOTA_429 include a batch job starting all at once, a retry loop without backoff, or many workers sharing a workspace without coordination.",
+     "claim": "Common causes for exceeding the RPM quota include a batch job starting all at once, a retry loop without backoff, or many workers sharing a workspace without coordination.",
      "evidence": "The most common causes are a batch job that starts all at once, a retry loop with no backoff, and many workers sharing one workspace without coordinating.",
      "supported": true
     },
     {
-     "claim": "If a single key has more than 50 requests in flight, Orbitly instead returns an ERR_CONCURRENCY_429 error.",
+     "claim": "If a single key has more than 50 requests in flight, Orbitly returns an ERR_CONCURRENCY_429 error.",
      "evidence": "When one key has more than 50 requests in flight, Orbitly returns `ERR_CONCURRENCY_429` instead.",
      "supported": true
     }
@@ -445,9 +440,9 @@
    "type": "paraphrase",
    "question": "If a request times out and I send it again, could the same action end up happening twice? How do I stop that?",
    "search_ms": [
-    1.2,
-    0.9,
-    0.8
+    1.9,
+    1.8,
+    1.2
    ],
    "context_tokens": 787,
    "candidate_tokens": 4017,
@@ -481,7 +476,7 @@
    "answer": "Yes, a timeout is a dangerous case where the client cannot tell whether Orbitly never received the request or if it finished and the reply was lost, which means retrying blindly could cause the action to happen twice [3]. \n\nYou can stop this by using an `Idempotency-Key` header on your POST requests, which can be any unique string of up to 255 characters (such as a random UUID v4) [2]. Generate this key once per logical operation before the first attempt and reuse it for every retry of that operation [2]. Orbitly remembers each key and its response for 24 hours, so if a request arrives with a key it has already seen and the same body, it will not run the action again and will instead return the stored response [2].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 5364.8,
+   "total_ms": 5365.7,
    "faithfulness": 1.0,
    "claims": [
     {
@@ -490,22 +485,22 @@
      "supported": true
     },
     {
-     "claim": "Retrying blindly after a timeout could cause an action to happen twice.",
+     "claim": "Retrying blindly after a timeout could cause the action to happen twice.",
      "evidence": "Retrying blindly could create a second deployment or a second webhook.",
      "supported": true
     },
     {
-     "claim": "You can prevent duplicate actions by using an Idempotency-Key header on your POST requests.",
+     "claim": "Using an Idempotency-Key header on POST requests can prevent duplicate actions.",
      "evidence": "A POST request can carry an `Idempotency-Key` header: any unique string of up to 255 characters.",
      "supported": true
     },
     {
-     "claim": "The Idempotency-Key header can be any unique string of up to 255 characters, such as a random UUID v4.",
+     "claim": "An Idempotency-Key can be any unique string of up to 255 characters, such as a random UUID v4.",
      "evidence": "A POST request can carry an `Idempotency-Key` header: any unique string of up to 255 characters. A random UUID v4 is the usual choice.",
      "supported": true
     },
     {
-     "claim": "You should generate the key once per logical operation before the first attempt and reuse it for every retry of that operation.",
+     "claim": "The key should be generated once per logical operation before the first attempt and reused for every retry of that operation.",
      "evidence": "Generate the key once per logical operation, before the first attempt, and reuse it for every retry of that operation.",
      "supported": true
     },
@@ -515,7 +510,7 @@
      "supported": true
     },
     {
-     "claim": "If a request arrives with a key Orbitly has already seen and the same body, Orbitly will not run the action again and will return the stored response instead.",
+     "claim": "If a request arrives with a key Orbitly has already seen and the same body, it will not run the action again and will return the stored response.",
      "evidence": "If a request arrives with a key Orbitly has already seen and the same body, Orbitly does not run it again. It returns the stored response and adds the header `Idempotent-Replayed: true`.",
      "supported": true
     }
@@ -527,9 +522,9 @@
    "type": "paraphrase",
    "question": "How can I be sure the event notifications hitting my server were really sent by Orbitly and not by someone else?",
    "search_ms": [
-    0.9,
-    0.9,
-    0.9
+    1.3,
+    1.2,
+    1.2
    ],
    "context_tokens": 680,
    "candidate_tokens": 3595,
@@ -563,31 +558,21 @@
    "answer": "You can verify that requests really came from Orbitly by checking the `Orbitly-Signature` header included with every delivery [1]. To do this, split the header into the timestamp `t` and signature `v1`, build the signed payload using the timestamp, a full stop, and the raw request body, and then compute an HMAC-SHA256 of that payload with your signing secret to compare it with `v1` using a constant-time comparison [1]. Additionally, you should reject requests if the timestamp is more than 300 seconds old to prevent replay attacks [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 7001.3,
+   "total_ms": 7001.6,
    "faithfulness": 1.0,
    "claims": [
     {
-     "claim": "You can verify that requests really came from Orbitly by checking the Orbitly-Signature header included with every delivery.",
-     "evidence": "Every delivery carries an `Orbitly-Signature` header:",
+     "claim": "Requests can be verified as coming from Orbitly by checking the Orbitly-Signature header included with every delivery.",
+     "evidence": "Anyone who learns your endpoint URL can send it requests, so check that each one really came from Orbitly. Every delivery carries an `Orbitly-Signature` header:",
      "supported": true
     },
     {
-     "claim": "To verify the request, split the header into the timestamp t and signature v1.",
-     "evidence": "1. Split the header into the timestamp `t` and the signature `v1`.",
+     "claim": "Verification involves splitting the Orbitly-Signature header into timestamp t and signature v1, building the signed payload from the timestamp, a full stop, and the raw request body, then computing an HMAC‑SHA256 with the signing secret and comparing it to v1 using a constant‑time comparison.",
+     "evidence": "1. Split the header into the timestamp `t` and the signature `v1`. 2. Build the signed payload: the timestamp, a full stop, then the raw request body, exactly as received. 3. Compute an HMAC-SHA256 of that payload with your signing secret, and compare it with `v1` using a constant-time comparison.",
      "supported": true
     },
     {
-     "claim": "Build the signed payload using the timestamp, a full stop, and the raw request body.",
-     "evidence": "2. Build the signed payload: the timestamp, a full stop, then the raw request body, exactly as received.",
-     "supported": true
-    },
-    {
-     "claim": "Compute an HMAC-SHA256 of the payload with your signing secret and compare it with v1 using a constant-time comparison.",
-     "evidence": "3. Compute an HMAC-SHA256 of that payload with your signing secret, and compare it with `v1` using a constant-time comparison.",
-     "supported": true
-    },
-    {
-     "claim": "Reject requests if the timestamp is more than 300 seconds old to prevent replay attacks.",
+     "claim": "Requests should be rejected if the timestamp is more than 300 seconds old to prevent replay attacks.",
      "evidence": "4. Reject the request if `t` is more than 300 seconds old. This stops an attacker from replaying a captured request later.",
      "supported": true
     }
@@ -599,9 +584,9 @@
    "type": "paraphrase",
    "question": "Can I make sure my customers' information never leaves Europe?",
    "search_ms": [
-    1.0,
-    0.8,
-    0.8
+    1.2,
+    1.1,
+    1.2
    ],
    "context_tokens": 763,
    "candidate_tokens": 3535,
@@ -635,11 +620,11 @@
    "answer": "Yes, you can keep customer information inside the European Union by creating your project in either `eu-west` or `eu-central` and setting `data_residency: strict` [1]. With strict residency enabled, all project data is stored and processed only within that project's region [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 1775.5,
+   "total_ms": 1775.9,
    "faithfulness": 1.0,
    "claims": [
     {
-     "claim": "You can keep customer information inside the European Union by creating your project in either eu-west or eu-central and setting data_residency: strict.",
+     "claim": "Creating a project in eu-west or eu-central and setting data_residency: strict keeps customer information inside the European Union.",
      "evidence": "To keep customer data inside the European Union, create the project in `eu-west` or `eu-central` and set `data_residency: strict`.",
      "supported": true
     },
@@ -656,9 +641,9 @@
    "type": "paraphrase",
    "question": "I just signed up. How do I send my very first request?",
    "search_ms": [
-    0.9,
-    0.8,
-    0.8
+    1.5,
+    1.3,
+    1.2
    ],
    "context_tokens": 484,
    "candidate_tokens": 3851,
@@ -692,22 +677,22 @@
    "answer": "To make your first API call, you can list the projects in your workspace by sending your API key as a bearer token in the `Authorization` header [3]. \nHere is an example using `curl`:\n\n```bash\nexport ORBITLY_API_KEY=\"orb_test_...\"\ncurl https://api.orbitly.example/v2/projects \\\n  -H \"Authorization: Bearer $ORBITLY_API_KEY\"\n```\n[3]",
    "answerable": true,
    "citations": 1,
-   "total_ms": 3145.7000000000003,
+   "total_ms": 3146.2000000000003,
    "faithfulness": 1.0,
    "claims": [
     {
-     "claim": "To make your first API call, you can list the projects in your workspace.",
-     "evidence": "The quickest check is to list the projects in your workspace.",
+     "claim": "You can make your first API call by listing the projects in your workspace.",
+     "evidence": "\"The quickest check is to list the projects in your workspace.\" (source 3)",
      "supported": true
     },
     {
-     "claim": "You can send your API key as a bearer token in the Authorization header.",
-     "evidence": "Send the key in the `Authorization` header as a bearer token:",
+     "claim": "You send your API key as a bearer token in the Authorization header.",
+     "evidence": "\"Send the key in the `Authorization` header as a bearer token:\" (source 3)",
      "supported": true
     },
     {
-     "claim": "An example curl command sets ORBITLY_API_KEY and calls https://api.orbitly.example/v2/projects with the Authorization header.",
-     "evidence": "export ORBITLY_API_KEY=\"orb_test_...\" curl https://api.orbitly.example/v2/projects -H \"Authorization: Bearer $ORBITLY_API_KEY\"",
+     "claim": "The example curl command uses export ORBITLY_API_KEY and curl to https://api.orbitly.example/v2/projects with the Authorization header.",
+     "evidence": "```bash\nexport ORBITLY_API_KEY=\"orb_test_...\"\ncurl https://api.orbitly.example/v2/projects \\\n  -H \"Authorization: Bearer $ORBITLY_API_KEY\"\n``` (source 3)",
      "supported": true
     }
    ]
@@ -718,9 +703,9 @@
    "type": "multi-doc",
    "question": "What changed about webhook signing in v2.3?",
    "search_ms": [
+    1.3,
     1.2,
-    0.9,
-    0.8
+    1.2
    ],
    "context_tokens": 876,
    "candidate_tokens": 3430,
@@ -758,27 +743,22 @@
    "answer": "Version 2.3 introduced webhook signatures with replay protection via a new `Orbitly-Signature` header [1]. This header uses HMAC-SHA256 to sign both the timestamp and the raw body together [1][2]. The older `X-Orbitly-Hmac` header (which only signed the body without a timestamp) was deprecated in v2.3, though it was still sent alongside the new header until v2.4 [1][2]. Additionally, receivers were advised to reject deliveries older than 5 minutes [1].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 4888.1,
+   "total_ms": 4888.4,
    "faithfulness": 1.0,
    "claims": [
     {
      "claim": "Version 2.3 introduced webhook signatures with replay protection via a new Orbitly-Signature header.",
-     "evidence": "Introduced webhook signatures with replay protection. The new `Orbitly-Signature` header signs the timestamp together with the raw body using HMAC-SHA256, and receivers should reject deliveries older than 5 minutes.",
+     "evidence": "Introduced webhook signatures with replay protection.",
      "supported": true
     },
     {
-     "claim": "This header uses HMAC-SHA256 to sign both the timestamp and the raw body together.",
-     "evidence": "The new `Orbitly-Signature` header signs the timestamp together with the raw body using HMAC-SHA256, and receivers should reject deliveries older than 5 minutes.",
-     "supported": true
-    },
-    {
-     "claim": "The older X-Orbitly-Hmac header only signed the body without a timestamp.",
-     "evidence": "Before v2.3, deliveries were signed with an `X-Orbitly-Hmac` header. It was an HMAC of the body alone, with no timestamp, so a captured request could be replayed at any time and still pass verification.",
+     "claim": "The Orbitly-Signature header uses HMAC-SHA256 to sign both the timestamp and the raw body together.",
+     "evidence": "The new `Orbitly-Signature` header signs the timestamp together with the raw body using HMAC-SHA256.",
      "supported": true
     },
     {
      "claim": "The older X-Orbitly-Hmac header was deprecated in v2.3.",
-     "evidence": "The old `X-Orbitly-Hmac` header was deprecated but still sent alongside the new one until v2.4.",
+     "evidence": "The old `X-Orbitly-Hmac` header was deprecated.",
      "supported": true
     },
     {
@@ -788,7 +768,7 @@
     },
     {
      "claim": "Receivers were advised to reject deliveries older than 5 minutes.",
-     "evidence": "The new `Orbitly-Signature` header signs the timestamp together with the raw body using HMAC-SHA256, and receivers should reject deliveries older than 5 minutes.",
+     "evidence": "receivers should reject deliveries older than 5 minutes.",
      "supported": true
     }
    ]
@@ -799,9 +779,9 @@
    "type": "multi-doc",
    "question": "How many requests per minute does the Team plan allow, and what happens when I go over that?",
    "search_ms": [
-    1.1,
-    0.8,
-    0.8
+    1.4,
+    1.2,
+    1.5
    ],
    "context_tokens": 773,
    "candidate_tokens": 3828,
@@ -839,26 +819,31 @@
    "answer": "The Team plan allows a default quota of 600 requests per minute (RPM), which is adjustable up to 1,200 RPM [1]. The per-minute quota protects the platform from bursts and is enforced with `ERR_QUOTA_429` [4]. Separately, requests exceeding the included monthly volume keep working and are billed at $0.80 per additional 10,000 requests on the next invoice [2]. Paying for overages never lifts the per-minute quota [4].",
    "answerable": true,
    "citations": 3,
-   "total_ms": 1945.8000000000002,
+   "total_ms": 1946.4,
    "faithfulness": 1.0,
    "claims": [
     {
      "claim": "The Team plan allows a default quota of 600 requests per minute (RPM).",
-     "evidence": "| Team | 600 RPM | 1,200 RPM |",
+     "evidence": "Team | 600 RPM | 1,200 RPM",
      "supported": true
     },
     {
-     "claim": "The Team plan quota is adjustable up to 1,200 RPM.",
-     "evidence": "| Team | 600 RPM | 1,200 RPM |",
+     "claim": "The Team plan's quota is adjustable up to 1,200 RPM.",
+     "evidence": "Team | 600 RPM | 1,200 RPM",
      "supported": true
     },
     {
-     "claim": "The per-minute quota protects the platform from bursts and is enforced with ERR_QUOTA_429.",
+     "claim": "The per-minute quota protects the platform from bursts.",
      "evidence": "The per-minute quota protects the platform from bursts and is enforced with `ERR_QUOTA_429`.",
      "supported": true
     },
     {
-     "claim": "Requests exceeding the included monthly volume on the Team plan keep working and are billed at $0.80 per additional 10,000 requests on the next invoice.",
+     "claim": "The per-minute quota is enforced with `ERR_QUOTA_429`.",
+     "evidence": "The per-minute quota protects the platform from bursts and is enforced with `ERR_QUOTA_429`.",
+     "supported": true
+    },
+    {
+     "claim": "Requests exceeding the included monthly volume keep working and are billed at $0.80 per additional 10,000 requests on the next invoice.",
      "evidence": "- **Team**: requests keep working and are billed at $0.80 per additional 10,000 requests, charged on the next invoice.",
      "supported": true
     },
@@ -875,9 +860,9 @@
    "type": "multi-doc",
    "question": "Does the Python SDK retry failed requests safely, and which errors does it retry?",
    "search_ms": [
-    0.9,
-    0.8,
-    1.1
+    1.4,
+    1.5,
+    1.3
    ],
    "context_tokens": 667,
    "candidate_tokens": 3777,
@@ -915,26 +900,16 @@
    "answer": "Yes, the official SDKs follow the safe retry checklist automatically, keeping the same `Idempotency-Key` across retries so a retried create never produces a duplicate [1][3]. \nThe client retries connection errors, HTTP 500, 502, 503, 504, and the errors `ERR_QUOTA_429` and `ERR_CONCURRENCY_429` [1].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 4504.2,
+   "total_ms": 4504.7,
    "faithfulness": 1.0,
    "claims": [
     {
-     "claim": "The official SDKs follow the safe retry checklist automatically.",
-     "evidence": "The official SDKs follow this checklist automatically.",
+     "claim": "The official SDKs follow the safe retry checklist automatically and keep the same Idempotency-Key across retries, preventing duplicate creates.",
+     "evidence": "Because `auto_idempotency` keeps the same `Idempotency-Key` across all retries of one POST call, a retried create can never produce a duplicate. The official SDKs follow this checklist automatically.",
      "supported": true
     },
     {
-     "claim": "The SDK keeps the same Idempotency-Key across retries so a retried create never produces a duplicate.",
-     "evidence": "Because `auto_idempotency` keeps the same `Idempotency-Key` across all retries of one POST call, a retried create can never produce a duplicate.",
-     "supported": true
-    },
-    {
-     "claim": "The Python SDK client retries connection errors, HTTP 500, 502, 503, and 504.",
-     "evidence": "The client retries `ERR_QUOTA_429`, `ERR_CONCURRENCY_429`, HTTP 500, 502, 503 and 504, and connection errors.",
-     "supported": true
-    },
-    {
-     "claim": "The Python SDK client retries ERR_QUOTA_429 and ERR_CONCURRENCY_429 errors.",
+     "claim": "The client retries connection errors, HTTP 500, 502, 503, 504, and the errors ERR_QUOTA_429 and ERR_CONCURRENCY_429.",
      "evidence": "The client retries `ERR_QUOTA_429`, `ERR_CONCURRENCY_429`, HTTP 500, 502, 503 and 504, and connection errors.",
      "supported": true
     }
@@ -946,9 +921,9 @@
    "type": "filtered",
    "question": "Which plan includes SSO?",
    "search_ms": [
-    1.2,
-    1.1,
-    1.0
+    1.8,
+    1.7,
+    1.5
    ],
    "context_tokens": 821,
    "candidate_tokens": 821,
@@ -982,7 +957,7 @@
    "answer": "Single sign-on (SAML) is available exclusively on the Enterprise plan [1][2].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 11513.900000000001,
+   "total_ms": 11514.5,
    "faithfulness": 1.0,
    "claims": [
     {
@@ -998,9 +973,9 @@
    "type": "filtered",
    "question": "Which error code means my key is valid but missing a permission?",
    "search_ms": [
-    1.4,
-    1.4,
-    1.3
+    2.5,
+    2.2,
+    1.8
    ],
    "context_tokens": 727,
    "candidate_tokens": 3290,
@@ -1034,12 +1009,12 @@
    "answer": "The error code `ERR_SCOPE_403` means that your key is valid but lacks the scope needed for that endpoint [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 4825.5,
+   "total_ms": 4826.3,
    "faithfulness": 1.0,
    "claims": [
     {
      "claim": "The error code ERR_SCOPE_403 means that your key is valid but lacks the scope needed for that endpoint.",
-     "evidence": "The key is valid but lacks the scope this endpoint needs, for example `write` or `admin`.",
+     "evidence": "A valid key that calls an endpoint outside its scopes fails with `ERR_SCOPE_403`.",
      "supported": true
     }
    ]
@@ -1050,9 +1025,9 @@
    "type": "unanswerable",
    "question": "Does Orbitly offer a GraphQL API?",
    "search_ms": [
-    1.0,
-    0.9,
-    0.9
+    2.1,
+    1.2,
+    1.2
    ],
    "context_tokens": 279,
    "candidate_tokens": 3669,
@@ -1066,7 +1041,7 @@
    "answer": "I don't know based on the provided documents.",
    "answerable": false,
    "citations": 0,
-   "total_ms": 6754.5
+   "total_ms": 6754.799999999999
   },
   {
    "mode": "dense",
@@ -1074,9 +1049,9 @@
    "type": "unanswerable",
    "question": "Which Kubernetes version do Orbitly deployments run on?",
    "search_ms": [
-    1.3,
-    0.9,
-    0.8
+    1.7,
+    1.4,
+    1.2
    ],
    "context_tokens": 533,
    "candidate_tokens": 3650,
@@ -1090,7 +1065,7 @@
    "answer": "I don't know based on the provided documents.",
    "answerable": false,
    "citations": 0,
-   "total_ms": 3390.8999999999996
+   "total_ms": 3391.3999999999996
   },
   {
    "mode": "dense",
@@ -1098,9 +1073,9 @@
    "type": "unanswerable",
    "question": "What is the phone number for Orbitly support?",
    "search_ms": [
-    1.3,
-    1.0,
-    0.9
+    1.6,
+    1.2,
+    1.2
    ],
    "context_tokens": 319,
    "candidate_tokens": 3708,
@@ -1114,7 +1089,7 @@
    "answer": "I don't know based on the provided documents.",
    "answerable": false,
    "citations": 0,
-   "total_ms": 10129.5
+   "total_ms": 10129.7
   },
   {
    "mode": "hybrid",
@@ -1122,9 +1097,9 @@
    "type": "keyword",
    "question": "What does ERR_QUOTA_429 mean and what should my client do?",
    "search_ms": [
-    2.5,
-    2.2,
-    2.1
+    4.8,
+    4.8,
+    3.4
    ],
    "context_tokens": 1076,
    "candidate_tokens": 3894,
@@ -1158,22 +1133,22 @@
    "answer": "`ERR_QUOTA_429` means that a workspace has exceeded its requests-per-minute (RPM) quota (including the burst allowance), or that a Free workspace has exceeded its monthly request limit [1][4]. Your client should wait at least as long as the whole seconds specified in the `Retry-After` header before sending the next request [1]. After waiting, the client should retry the request with exponential backoff [1].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 5751.3,
+   "total_ms": 5753.900000000001,
    "faithfulness": 1.0,
    "claims": [
     {
-     "claim": "ERR_QUOTA_429 means that a workspace has exceeded its requests-per-minute (RPM) quota, including the burst allowance.",
+     "claim": "`ERR_QUOTA_429` means that a workspace has exceeded its requests-per-minute (RPM) quota (including the burst allowance).",
      "evidence": "Orbitly returns HTTP 429 with error code `ERR_QUOTA_429` when a workspace exceeds its RPM quota, including the burst allowance.",
      "supported": true
     },
     {
-     "claim": "ERR_QUOTA_429 can mean that a Free workspace has exceeded its monthly request limit.",
+     "claim": "`ERR_QUOTA_429` means that a Free workspace has exceeded its monthly request limit.",
      "evidence": "Free: requests beyond 100,000 in a month are rejected with `ERR_QUOTA_429`.",
      "supported": true
     },
     {
-     "claim": "Your client should wait at least as long as the whole seconds specified in the Retry-After header before sending the next request.",
-     "evidence": "Wait at least as long as `Retry-After` says, then retry with exponential backoff as described in the Retries and Idempotency guide.",
+     "claim": "Your client should wait at least as long as the whole seconds specified in the `Retry-After` header before sending the next request.",
+     "evidence": "The response includes a `Retry-After` header: the number of whole seconds to wait before sending the next request.",
      "supported": true
     },
     {
@@ -1189,9 +1164,9 @@
    "type": "keyword",
    "question": "When does the API return ERR_REGION_LOCKED?",
    "search_ms": [
-    2.8,
-    2.4,
-    2.2
+    4.3,
+    3.3,
+    3.1
    ],
    "context_tokens": 1181,
    "candidate_tokens": 4197,
@@ -1225,12 +1200,17 @@
    "answer": "The API returns `ERR_REGION_LOCKED` (HTTP 403) when a project uses strict data residency and a request is sent to another region's endpoint or the global endpoint instead of the project's own region endpoint [1][3].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 4501.0,
+   "total_ms": 4501.900000000001,
    "faithfulness": 1.0,
    "claims": [
     {
-     "claim": "The API returns ERR_REGION_LOCKED (HTTP 403) when a project uses strict data residency and a request is sent to another region's endpoint or the global endpoint instead of the project's own region endpoint.",
-     "evidence": "A request that arrives through another region's endpoint or through the global endpoint is not forwarded; it is rejected with `ERR_REGION_LOCKED` (HTTP 403).",
+     "claim": "The API returns ERR_REGION_LOCKED (HTTP 403) when a project uses strict data residency and the request is sent to another region's endpoint.",
+     "evidence": "Source 1: \"The project uses strict data residency and the request was sent to another region's endpoint.\"",
+     "supported": true
+    },
+    {
+     "claim": "The API returns ERR_REGION_LOCKED (HTTP 403) when a request is sent to the global endpoint instead of the project's own region endpoint for a project with strict data residency.",
+     "evidence": "Source 3: \"A request that arrives through another region's endpoint or through the global endpoint is not forwarded; it is rejected with ERR_REGION_LOCKED (HTTP 403).\"",
      "supported": true
     }
    ]
@@ -1241,9 +1221,9 @@
    "type": "keyword",
    "question": "What is the default value of max_inflight_requests in the Python SDK, and what is the highest value allowed?",
    "search_ms": [
-    2.6,
-    3.0,
-    2.4
+    3.7,
+    3.4,
+    3.3
    ],
    "context_tokens": 683,
    "candidate_tokens": 4013,
@@ -1277,22 +1257,17 @@
    "answer": "The default value of `max_inflight_requests` in the Python SDK is 8 [3]. The highest value allowed is 50, as values above 50 will raise a `ValueError` [1].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 5020.4,
+   "total_ms": 5021.2,
    "faithfulness": 1.0,
    "claims": [
     {
      "claim": "The default value of max_inflight_requests in the Python SDK is 8.",
-     "evidence": "| `max_inflight_requests` | `8` | Most requests the client keeps open at once. Extra calls wait in a queue. |",
+     "evidence": "`max_inflight_requests` | `8` | Most requests the client keeps open at once.",
      "supported": true
     },
     {
-     "claim": "The highest value allowed for max_inflight_requests is 50.",
-     "evidence": "`max_inflight_requests` accepts values from 1 to 50.",
-     "supported": true
-    },
-    {
-     "claim": "Values above 50 will raise a ValueError.",
-     "evidence": "Values above 50 raise `ValueError`, because the API allows at most 50 requests in flight per key and anything higher would only produce `ERR_CONCURRENCY_429`.",
+     "claim": "The highest value allowed for max_inflight_requests is 50, as values above 50 raise a ValueError.",
+     "evidence": "`max_inflight_requests` accepts values from 1 to 50. Values above 50 raise `ValueError`.",
      "supported": true
     }
    ]
@@ -1303,9 +1278,9 @@
    "type": "keyword",
    "question": "How long does Orbitly remember an Idempotency-Key?",
    "search_ms": [
-    2.7,
-    2.2,
-    2.6
+    3.8,
+    3.2,
+    3.1
    ],
    "context_tokens": 842,
    "candidate_tokens": 4041,
@@ -1339,7 +1314,15 @@
    "answer": "Orbitly remembers each idempotency key for 24 hours [1][4].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 6208.0
+   "total_ms": 6208.6,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "Orbitly remembers each idempotency key for 24 hours.",
+     "evidence": "Orbitly remembers each key, together with the response it produced, for 24 hours.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid",
@@ -1347,9 +1330,9 @@
    "type": "keyword",
    "question": "What does the rotation_grace_hours option control, and what are its default and maximum?",
    "search_ms": [
-    2.3,
-    2.4,
-    2.2
+    3.3,
+    3.1,
+    3.1
    ],
    "context_tokens": 937,
    "candidate_tokens": 4280,
@@ -1383,7 +1366,20 @@
    "answer": "The `rotation_grace_hours` option controls the period during which the old secret keeps working after a key is rotated [1]. The default grace period is 24 hours, and the maximum is 72 hours [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 9781.8
+   "total_ms": 9782.6,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "`rotation_grace_hours` option controls the period during which the old secret keeps working after a key is rotated.",
+     "evidence": "The old secret keeps working for the grace period set by `rotation_grace_hours`, which gives you time to deploy the new secret everywhere.",
+     "supported": true
+    },
+    {
+     "claim": "The default grace period is 24 hours, and the maximum is 72 hours.",
+     "evidence": "The default grace period is 24 hours and the maximum is 72 hours.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid",
@@ -1391,9 +1387,9 @@
    "type": "paraphrase",
    "question": "Our calls start getting turned away whenever traffic suddenly jumps. What is going on?",
    "search_ms": [
-    2.4,
-    2.2,
-    2.2
+    5.1,
+    4.3,
+    3.9
    ],
    "context_tokens": 836,
    "candidate_tokens": 4176,
@@ -1427,7 +1423,35 @@
    "answer": "When traffic suddenly jumps and exceeds your workspace's requests per minute (RPM) quota (including the burst allowance), Orbitly rejects the requests with an HTTP 429 and the error code `ERR_QUOTA_429` [1]. \n\nThe most common causes for this behavior are:\n- A batch job that starts all at once [1].\n- A retry loop with no backoff [1].\n- Many workers sharing a single workspace without coordinating [1].\n\nAdditionally, if a single key has more than 50 requests in flight, Orbitly returns an `ERR_CONCURRENCY_429` error instead [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 4870.5
+   "total_ms": 4872.599999999999,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "When traffic suddenly jumps and exceeds your workspace's requests per minute (RPM) quota (including the burst allowance), Orbitly rejects the requests with an HTTP 429 and the error code `ERR_QUOTA_429`.",
+     "evidence": "Orbitly returns HTTP 429 with error code `ERR_QUOTA_429` when a workspace exceeds its RPM quota, including the burst allowance.",
+     "supported": true
+    },
+    {
+     "claim": "A batch job that starts all at once is a common cause for this behavior.",
+     "evidence": "The most common causes are a batch job that starts all at once, a retry loop with no backoff, and many workers sharing one workspace without coordinating.",
+     "supported": true
+    },
+    {
+     "claim": "A retry loop with no backoff is a common cause for this behavior.",
+     "evidence": "The most common causes are a batch job that starts all at once, a retry loop with no backoff, and many workers sharing one workspace without coordinating.",
+     "supported": true
+    },
+    {
+     "claim": "Many workers sharing a single workspace without coordinating is a common cause for this behavior.",
+     "evidence": "The most common causes are a batch job that starts all at once, a retry loop with no backoff, and many workers sharing one workspace without coordinating.",
+     "supported": true
+    },
+    {
+     "claim": "If a single key has more than 50 requests in flight, Orbitly returns an `ERR_CONCURRENCY_429` error instead.",
+     "evidence": "When one key has more than 50 requests in flight, Orbitly returns `ERR_CONCURRENCY_429` instead.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid",
@@ -1435,9 +1459,9 @@
    "type": "paraphrase",
    "question": "If a request times out and I send it again, could the same action end up happening twice? How do I stop that?",
    "search_ms": [
-    2.4,
-    2.6,
-    2.5
+    3.6,
+    3.3,
+    3.6
    ],
    "context_tokens": 899,
    "candidate_tokens": 4162,
@@ -1471,7 +1495,30 @@
    "answer": "Yes, a POST request could potentially perform the same action twice if it times out and is retried without protection [1][2]. To prevent this, you can include an `Idempotency-Key` header in the POST request, which carries a unique string of up to 255 characters (such as a random UUID v4) [2]. You must generate this key once before the first attempt and reuse the exact same key for every retry of that logical operation [2][3]. Orbitly remembers the key and its response for 24 hours, so if a retry arrives with the same key and body, it returns the stored response instead of running the action again [2].",
    "answerable": true,
    "citations": 3,
-   "total_ms": 6369.9
+   "total_ms": 6371.0,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "A POST request could potentially perform the same action twice if it times out and is retried without protection.",
+     "evidence": "A production client must retry the requests that can succeed on a second attempt, and must make sure that a retry never performs the same action twice.",
+     "supported": true
+    },
+    {
+     "claim": "Including an Idempotency-Key header in a POST request carries a unique string of up to 255 characters (such as a random UUID v4).",
+     "evidence": "A POST request can carry an `Idempotency-Key` header: any unique string of up to 255 characters. A random UUID v4 is the usual choice.",
+     "supported": true
+    },
+    {
+     "claim": "The Idempotency-Key should be generated once before the first attempt and reused for every retry of that logical operation.",
+     "evidence": "Generate the key once per logical operation, before the first attempt, and reuse it for every retry of that operation.",
+     "supported": true
+    },
+    {
+     "claim": "Orbitly remembers the key and its response for 24 hours, and if a retry arrives with the same key and body, it returns the stored response instead of running the action again.",
+     "evidence": "Orbitly remembers each key, together with the response it produced, for 24 hours. If a request arrives with a key Orbitly has already seen and the same body, Orbitly does not run it again. It returns the stored response and adds the header `Idempotent-Replayed: true`.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid",
@@ -1479,9 +1526,9 @@
    "type": "paraphrase",
    "question": "How can I be sure the event notifications hitting my server were really sent by Orbitly and not by someone else?",
    "search_ms": [
-    2.3,
-    2.2,
-    2.2
+    3.4,
+    3.2,
+    3.1
    ],
    "context_tokens": 784,
    "candidate_tokens": 4213,
@@ -1515,7 +1562,35 @@
    "answer": "You can verify that event notifications were sent by Orbitly by checking the `Orbitly-Signature` header included with every delivery [4]. To verify it, split the header into the timestamp `t` and the signature `v1` [4]. Next, build the signed payload by combining the timestamp, a full stop, and the raw request body [4]. Then, compute an HMAC-SHA256 of that payload using your signing secret and compare it to `v1` using a constant-time comparison [4]. Finally, reject the request if the timestamp `t` is more than 300 seconds old to prevent replay attacks [4].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 4399.7
+   "total_ms": 4400.7,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "Event notifications can be verified by checking the Orbitly-Signature header included with every delivery",
+     "evidence": "Every delivery carries an `Orbitly-Signature` header:",
+     "supported": true
+    },
+    {
+     "claim": "To verify, split the header into the timestamp t and the signature v1",
+     "evidence": "1. Split the header into the timestamp `t` and the signature `v1`.",
+     "supported": true
+    },
+    {
+     "claim": "Build the signed payload by combining the timestamp, a full stop, and the raw request body",
+     "evidence": "2. Build the signed payload: the timestamp, a full stop, then the raw request body, exactly as received.",
+     "supported": true
+    },
+    {
+     "claim": "Compute an HMAC-SHA256 of that payload using your signing secret and compare it to v1 using a constant-time comparison",
+     "evidence": "3. Compute an HMAC-SHA256 of that payload with your signing secret, and compare it with `v1` using a constant-time comparison.",
+     "supported": true
+    },
+    {
+     "claim": "Reject the request if the timestamp t is more than 300 seconds old to prevent replay attacks",
+     "evidence": "4. Reject the request if `t` is more than 300 seconds old. This stops an attacker from replaying a captured request later.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid",
@@ -1523,9 +1598,9 @@
    "type": "paraphrase",
    "question": "Can I make sure my customers' information never leaves Europe?",
    "search_ms": [
-    2.1,
-    2.0,
-    2.1
+    2.9,
+    2.9,
+    2.8
    ],
    "context_tokens": 836,
    "candidate_tokens": 3533,
@@ -1559,7 +1634,30 @@
    "answer": "Yes, you can keep customer data inside the European Union by creating your project in either `eu-west` or `eu-central` and setting `data_residency: strict` in your project configuration [1]. With strict residency enabled, all project data is stored and processed exclusively inside that region [1]. However, workspace-level records like billing details and member lists are always stored in `us-east`, though they contain no project data [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 3798.4
+   "total_ms": 3799.2000000000003,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "You can keep customer data inside the European Union by creating your project in either eu-west or eu-central and setting data_residency: strict.",
+     "evidence": "To keep customer data inside the European Union, create the project in `eu-west` or `eu-central` and set `data_residency: strict`.",
+     "supported": true
+    },
+    {
+     "claim": "With strict residency enabled, all project data is stored and processed exclusively inside that region.",
+     "evidence": "With strict residency, all project data, including deployments, logs, environment variables and backups, is stored and processed only inside the project's region.",
+     "supported": true
+    },
+    {
+     "claim": "Workspace-level records like billing details and member lists are always stored in us-east.",
+     "evidence": "Workspace-level records, such as the member list and billing details, are always stored in `us-east`, whatever the project settings.",
+     "supported": true
+    },
+    {
+     "claim": "Workspace-level records contain no project data.",
+     "evidence": "They contain no project data.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid",
@@ -1567,9 +1665,9 @@
    "type": "paraphrase",
    "question": "I just signed up. How do I send my very first request?",
    "search_ms": [
-    2.2,
-    2.4,
-    2.2
+    3.1,
+    4.5,
+    3.2
    ],
    "context_tokens": 928,
    "candidate_tokens": 3881,
@@ -1603,7 +1701,30 @@
    "answer": "To make your first API call, you can list the projects in your workspace by sending your API key in the `Authorization` header as a bearer token [1]. \n\nYou can do this using `curl`:\n```bash\nexport ORBITLY_API_KEY=\"orb_test_...\"\ncurl https://api.orbitly.example/v2/projects \\\n  -H \"Authorization: Bearer $ORBITLY_API_KEY\"\n```\n[1]\n\nAlternatively, you can use the Python SDK, which automatically reads `ORBITLY_API_KEY` from the environment:\n```python\nfrom orbitly import Client\n\nclient = Client() \nfor project in client.projects.list():\n    print(project.id, project.region)\n```\n[1]",
    "answerable": true,
    "citations": 1,
-   "total_ms": 4210.4
+   "total_ms": 4211.4,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "You can list the projects in your workspace by sending your API key in the Authorization header as a bearer token.",
+     "evidence": "Send the key in the `Authorization` header as a bearer token:",
+     "supported": true
+    },
+    {
+     "claim": "The curl command to list projects calls https://api.orbitly.example/v2/projects with the Authorization: Bearer header.",
+     "evidence": "curl https://api.orbitly.example/v2/projects \\\n  -H \"Authorization: Bearer $ORBITLY_API_KEY\"",
+     "supported": true
+    },
+    {
+     "claim": "The Python SDK reads ORBITLY_API_KEY from the environment automatically.",
+     "evidence": "client = Client()  # reads ORBITLY_API_KEY from the environment",
+     "supported": true
+    },
+    {
+     "claim": "The Python SDK can list projects using client.projects.list().",
+     "evidence": "for project in client.projects.list():",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid",
@@ -1611,9 +1732,9 @@
    "type": "multi-doc",
    "question": "What changed about webhook signing in v2.3?",
    "search_ms": [
-    2.3,
-    2.2,
-    2.3
+    3.1,
+    3.0,
+    3.1
    ],
    "context_tokens": 750,
    "candidate_tokens": 3628,
@@ -1651,7 +1772,20 @@
    "answer": "Version 2.3 introduced webhook signatures with replay protection by adding the `Orbitly-Signature` header, which signs the timestamp and raw body using HMAC-SHA256 [1][2]. Additionally, the old `X-Orbitly-Hmac` header was deprecated during this version while still being sent alongside the new one [1][2].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 3156.3
+   "total_ms": 3157.1000000000004,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "Version 2.3 introduced webhook signatures with replay protection by adding the `Orbitly-Signature` header, which signs the timestamp and raw body using HMAC-SHA256.",
+     "evidence": "Introduced webhook signatures with replay protection. The new `Orbitly-Signature` header signs the timestamp together with the raw body using HMAC-SHA256.",
+     "supported": true
+    },
+    {
+     "claim": "The old `X-Orbitly-Hmac` header was deprecated during this version while still being sent alongside the new one.",
+     "evidence": "The old `X-Orbitly-Hmac` header was deprecated but still sent alongside the new one until v2.4.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid",
@@ -1659,9 +1793,9 @@
    "type": "multi-doc",
    "question": "How many requests per minute does the Team plan allow, and what happens when I go over that?",
    "search_ms": [
-    2.3,
-    2.2,
-    2.2
+    3.4,
+    3.1,
+    3.2
    ],
    "context_tokens": 867,
    "candidate_tokens": 3883,
@@ -1699,7 +1833,40 @@
    "answer": "The Team plan allows a default quota of 600 requests per minute (RPM), which is adjustable up to 1,200 RPM [3][4]. The per-minute quota is a separate limit from the monthly volume and protects the platform from bursts [3]. When requests exceed the per-minute quota, they are enforced with the `ERR_QUOTA_429` error [3]. Short bursts exceeding the quota by a factor of 1.5 are allowed for up to 10 seconds before the normal quota applies again [4].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 2768.3
+   "total_ms": 2769.3,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "The Team plan allows a default quota of 600 requests per minute.",
+     "evidence": "Requests per minute | 60 | 600 (adjustable to 1,200) | 6,000 (up to 20,000)",
+     "supported": true
+    },
+    {
+     "claim": "The Team plan's request quota can be increased up to 1,200 RPM.",
+     "evidence": "Requests per minute | 60 | 600 (adjustable to 1,200) | 6,000 (up to 20,000)",
+     "supported": true
+    },
+    {
+     "claim": "The per‑minute quota is a separate limit from the monthly volume.",
+     "evidence": "The per-minute quota and the monthly volume are separate limits.",
+     "supported": true
+    },
+    {
+     "claim": "The per‑minute quota protects the platform from bursts.",
+     "evidence": "The per-minute quota protects the platform from bursts",
+     "supported": true
+    },
+    {
+     "claim": "Exceeding the per‑minute quota results in an `ERR_QUOTA_429` error.",
+     "evidence": "is enforced with `ERR_QUOTA_429`",
+     "supported": true
+    },
+    {
+     "claim": "Short bursts may exceed the quota by 1.5× for up to 10 seconds.",
+     "evidence": "Short bursts are allowed: a workspace may exceed its quota by a factor of 1.5 (the `burst_multiplier`) for up to 10 seconds.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid",
@@ -1707,9 +1874,9 @@
    "type": "multi-doc",
    "question": "Does the Python SDK retry failed requests safely, and which errors does it retry?",
    "search_ms": [
-    2.3,
-    2.2,
-    2.1
+    3.0,
+    3.1,
+    2.9
    ],
    "context_tokens": 714,
    "candidate_tokens": 3786,
@@ -1747,7 +1914,20 @@
    "answer": "Yes, the Python SDK retries failed requests safely by using `auto_idempotency` to keep the same `Idempotency-Key` across all retries of a POST call [1]. It retries connection errors, HTTP 500, 502, 503, and 504, as well as `ERR_QUOTA_429` and `ERR_CONCURRENCY_429` [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 66682.1
+   "total_ms": 66682.90000000001,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "The Python SDK retries failed requests safely by using auto_idempotency to keep the same Idempotency-Key across all retries of a POST call.",
+     "evidence": "Because `auto_idempotency` keeps the same `Idempotency-Key` across all retries of one POST call, a retried create can never produce a duplicate.",
+     "supported": true
+    },
+    {
+     "claim": "The Python SDK retries connection errors, HTTP 500, 502, 503, and 504, as well as ERR_QUOTA_429 and ERR_CONCURRENCY_429.",
+     "evidence": "The client retries `ERR_QUOTA_429`, `ERR_CONCURRENCY_429`, HTTP 500, 502, 503 and 504, and connection errors.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid",
@@ -1755,9 +1935,9 @@
    "type": "filtered",
    "question": "Which plan includes SSO?",
    "search_ms": [
-    2.9,
-    3.2,
-    2.8
+    6.0,
+    4.3,
+    5.2
    ],
    "context_tokens": 821,
    "candidate_tokens": 821,
@@ -1791,7 +1971,15 @@
    "answer": "Single sign-on (SAML 2.0) is included only on the Enterprise plan [1][2].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 8833.9
+   "total_ms": 8836.199999999999,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "Single sign-on (SAML 2.0) is included only on the Enterprise plan.",
+     "evidence": "Single sign-on with SAML 2.0 is available only on the Enterprise plan.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid",
@@ -1799,9 +1987,9 @@
    "type": "filtered",
    "question": "Which error code means my key is valid but missing a permission?",
    "search_ms": [
-    3.4,
-    3.3,
-    5.9
+    4.8,
+    5.2,
+    4.6
    ],
    "context_tokens": 724,
    "candidate_tokens": 3290,
@@ -1835,7 +2023,15 @@
    "answer": "The error code `ERR_SCOPE_403` means the API key is valid but lacks the scope or permission needed for the endpoint [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 16054.8
+   "total_ms": 16056.199999999999,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "The error code ERR_SCOPE_403 means the API key is valid but lacks the scope or permission needed for the endpoint.",
+     "evidence": "The key is valid but lacks the scope this endpoint needs, for example `write` or `admin`.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid",
@@ -1843,9 +2039,9 @@
    "type": "unanswerable",
    "question": "Does Orbitly offer a GraphQL API?",
    "search_ms": [
-    3.4,
-    2.9,
-    2.1
+    3.3,
+    3.0,
+    3.0
    ],
    "context_tokens": 418,
    "candidate_tokens": 3883,
@@ -1859,7 +2055,7 @@
    "answer": "I don't know based on the provided documents.",
    "answerable": false,
    "citations": 0,
-   "total_ms": 9608.6
+   "total_ms": 9608.7
   },
   {
    "mode": "hybrid",
@@ -1867,9 +2063,9 @@
    "type": "unanswerable",
    "question": "Which Kubernetes version do Orbitly deployments run on?",
    "search_ms": [
-    2.4,
-    2.2,
-    2.2
+    3.6,
+    3.6,
+    3.0
    ],
    "context_tokens": 533,
    "candidate_tokens": 3433,
@@ -1883,7 +2079,7 @@
    "answer": "I don't know based on the provided documents.",
    "answerable": false,
    "citations": 0,
-   "total_ms": 1750.0
+   "total_ms": 1751.4
   },
   {
    "mode": "hybrid",
@@ -1891,9 +2087,9 @@
    "type": "unanswerable",
    "question": "What is the phone number for Orbitly support?",
    "search_ms": [
-    2.1,
-    2.0,
-    2.0
+    3.3,
+    2.8,
+    2.8
    ],
    "context_tokens": 603,
    "candidate_tokens": 3452,
@@ -1907,7 +2103,7 @@
    "answer": "I don't know based on the provided documents.",
    "answerable": false,
    "citations": 0,
-   "total_ms": 21993.600000000002
+   "total_ms": 21994.4
   },
   {
    "mode": "hybrid_rerank",
@@ -1915,9 +2111,9 @@
    "type": "keyword",
    "question": "What does ERR_QUOTA_429 mean and what should my client do?",
    "search_ms": [
-    765.1,
-    742.5,
-    741.1
+    1009.5,
+    927.7,
+    890.3
    ],
    "context_tokens": 825,
    "candidate_tokens": 3894,
@@ -1951,7 +2147,25 @@
    "answer": "Orbitly returns  `ERR_QUOTA_429` when a workspace exceeds its RPM (requests per minute) quota, which includes the burst allowance [1]. When this happens, your client should wait at least as long as the specified `Retry-After` header indicates before sending the next request [1][3]. You should then retry the request using exponential backoff [1].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 11952.199999999999
+   "total_ms": 12137.4,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "Orbitly returns ERR_QUOTA_429 when a workspace exceeds its RPM (requests per minute) quota, which includes the burst allowance.",
+     "evidence": "Orbitly returns HTTP 429 with error code `ERR_QUOTA_429` when a workspace exceeds its RPM quota, including the burst allowance.",
+     "supported": true
+    },
+    {
+     "claim": "When this happens, your client should wait at least as long as the specified Retry-After header indicates before sending the next request.",
+     "evidence": "The response includes a `Retry-After` header: the number of whole seconds to wait before sending the next request.",
+     "supported": true
+    },
+    {
+     "claim": "You should then retry the request using exponential backoff.",
+     "evidence": "Wait at least as long as `Retry-After` says, then retry with exponential backoff as described in the Retries and Idempotency guide.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -1959,9 +2173,9 @@
    "type": "keyword",
    "question": "When does the API return ERR_REGION_LOCKED?",
    "search_ms": [
-    899.4000000000001,
-    796.7,
-    818.3000000000001
+    976.1,
+    847.7,
+    860.1999999999999
    ],
    "context_tokens": 939,
    "candidate_tokens": 4197,
@@ -1995,7 +2209,20 @@
    "answer": "The API returns `ERR_REGION_LOCKED` when a project uses strict data residency and the request was sent to an endpoint in another region [3]. Before v2.4, these requests failed with a generic `ERR_SCOPE_403` error code [2].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 5345.6
+   "total_ms": 5387.5,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "The API returns ERR_REGION_LOCKED when a project uses strict data residency and the request was sent to an endpoint in another region.",
+     "evidence": "`ERR_REGION_LOCKED` | 403 | The project uses strict data residency and the request was sent to another region's endpoint.",
+     "supported": true
+    },
+    {
+     "claim": "Before v2.4, these requests failed with a generic ERR_SCOPE_403 error code.",
+     "evidence": "Added the `ERR_REGION_LOCKED` error code for projects with strict data residency. Before v2.4 these requests failed with a generic `ERR_SCOPE_403`, which made the cause hard to find.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2003,9 +2230,9 @@
    "type": "keyword",
    "question": "What is the default value of max_inflight_requests in the Python SDK, and what is the highest value allowed?",
    "search_ms": [
-    1008.0,
-    969.2,
-    948.0
+    1021.5,
+    953.4,
+    933.8000000000001
    ],
    "context_tokens": 824,
    "candidate_tokens": 4013,
@@ -2039,7 +2266,25 @@
    "answer": "The default value of `max_inflight_requests` in the Python SDK is 8, and the highest allowed value is 50 [1][2]. Values above 50 raise a `ValueError` [1].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 17090.8
+   "total_ms": 17075.0,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "The default value of max_inflight_requests in the Python SDK is 8.",
+     "evidence": "`max_inflight_requests` | `8` | Most requests the client keeps open at once.",
+     "supported": true
+    },
+    {
+     "claim": "The highest allowed value of max_inflight_requests in the Python SDK is 50.",
+     "evidence": "`max_inflight_requests` accepts values from 1 to 50.",
+     "supported": true
+    },
+    {
+     "claim": "Values above 50 raise a ValueError.",
+     "evidence": "Values above 50 raise `ValueError`, because the API allows at most 50 requests in flight per key...",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2047,9 +2292,9 @@
    "type": "keyword",
    "question": "How long does Orbitly remember an Idempotency-Key?",
    "search_ms": [
-    989.3,
-    847.2,
-    840.5999999999999
+    1023.1,
+    951.6999999999999,
+    933.0
    ],
    "context_tokens": 970,
    "candidate_tokens": 4041,
@@ -2083,7 +2328,15 @@
    "answer": "Orbitly remembers each idempotency key for 24 hours [1][4].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 11421.0
+   "total_ms": 11525.5,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "Orbitly remembers each idempotency key for 24 hours.",
+     "evidence": "Orbitly remembers each key, together with the response it produced, for 24 hours.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2091,9 +2344,9 @@
    "type": "keyword",
    "question": "What does the rotation_grace_hours option control, and what are its default and maximum?",
    "search_ms": [
-    840.6999999999999,
-    826.4,
-    869.6
+    1094.4,
+    1014.1,
+    964.5999999999999
    ],
    "context_tokens": 1041,
    "candidate_tokens": 4280,
@@ -2127,7 +2380,25 @@
    "answer": "The `rotation_grace_hours` option controls the duration for which the old secret continues to work after an API key is rotated [1]. Its default value is 24 hours, and its maximum value is 72 hours [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 18576.600000000002
+   "total_ms": 18750.0,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "The rotation_grace_hours option controls the duration for which the old secret continues to work after an API key is rotated.",
+     "evidence": "The old secret keeps working for the grace period set by `rotation_grace_hours`, which gives you time to deploy the new secret everywhere.",
+     "supported": true
+    },
+    {
+     "claim": "Its default value is 24 hours.",
+     "evidence": "The default grace period is 24 hours",
+     "supported": true
+    },
+    {
+     "claim": "Its maximum value is 72 hours.",
+     "evidence": "the maximum is 72 hours",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2135,9 +2406,9 @@
    "type": "paraphrase",
    "question": "Our calls start getting turned away whenever traffic suddenly jumps. What is going on?",
    "search_ms": [
-    1298.1000000000001,
-    1094.1000000000001,
-    1026.0
+    1223.1000000000001,
+    1079.8999999999999,
+    1102.8
    ],
    "context_tokens": 995,
    "candidate_tokens": 4176,
@@ -2171,7 +2442,20 @@
    "answer": "When your workspace receives more than 100 `ERR_QUOTA_429` responses within 5 minutes, the system sends a `quota.exceeded` webhook event [5]. You can check your plan's limits under **Billing > Limits** to prevent traffic spikes from surprising you [1].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 3225.4000000000005
+   "total_ms": 3234.1000000000004,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "When your workspace receives more than 100 ERR_QUOTA_429 responses within 5 minutes, the system sends a quota.exceeded webhook event.",
+     "evidence": "`quota.exceeded` | The workspace receives more than 100 `ERR_QUOTA_429` responses within 5 minutes",
+     "supported": true
+    },
+    {
+     "claim": "You can check your plan's limits under Billing > Limits.",
+     "evidence": "Check your plan's limits under **Billing > Limits** so a traffic spike does not surprise you.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2179,9 +2463,9 @@
    "type": "paraphrase",
    "question": "If a request times out and I send it again, could the same action end up happening twice? How do I stop that?",
    "search_ms": [
-    1101.8,
-    1003.7,
-    957.5
+    1271.6000000000001,
+    1254.0,
+    1079.8000000000002
    ],
    "context_tokens": 879,
    "candidate_tokens": 4162,
@@ -2215,7 +2499,40 @@
    "answer": "Yes, if a request times out and is sent again, it could potentially perform the same action twice [1]. You can prevent this on POST requests by attaching an `Idempotency-Key` header, which is a unique string of up to 255 characters (such as a random UUID v4) [2][3]. Orbitly remembers this key and its response for 24 hours [3]. If a request arrives with a key and body that Orbitly has already seen, it will not run again; instead, it returns the stored response [3]. Be sure to generate the key once per logical operation before the first attempt and reuse the exact same key for every retry [3].",
    "answerable": true,
    "citations": 3,
-   "total_ms": 2838.8999999999996
+   "total_ms": 3089.2,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "If a request times out and is sent again, it could potentially perform the same action twice.",
+     "evidence": "A production client must retry the requests that can succeed on a second attempt, and must make sure that a retry never performs the same action twice.",
+     "supported": true
+    },
+    {
+     "claim": "You can prevent this on POST requests by attaching an Idempotency-Key header.",
+     "evidence": "A POST request can carry an `Idempotency-Key` header: any unique string of up to 255 characters.",
+     "supported": true
+    },
+    {
+     "claim": "The Idempotency-Key is a unique string of up to 255 characters (such as a random UUID v4).",
+     "evidence": "any unique string of up to 255 characters. A random UUID v4 is the usual choice.",
+     "supported": true
+    },
+    {
+     "claim": "Orbitly remembers this key and its response for 24 hours.",
+     "evidence": "Orbitly remembers each key, together with the response it produced, for 24 hours.",
+     "supported": true
+    },
+    {
+     "claim": "If a request arrives with a key and body that Orbitly has already seen, it will not run again; instead, it returns the stored response.",
+     "evidence": "If a request arrives with a key Orbitly has already seen and the same body, Orbitly does not run it again. It returns the stored response and adds the header `Idempotent-Replayed: true`.",
+     "supported": true
+    },
+    {
+     "claim": "Generate the key once per logical operation before the first attempt and reuse the exact same key for every retry.",
+     "evidence": "Generate the key once per logical operation, before the first attempt, and reuse it for every retry of that operation.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2223,9 +2540,9 @@
    "type": "paraphrase",
    "question": "How can I be sure the event notifications hitting my server were really sent by Orbitly and not by someone else?",
    "search_ms": [
-    1366.0,
-    1141.1000000000001,
-    1158.8
+    1100.8999999999999,
+    1049.1999999999998,
+    1071.1000000000001
    ],
    "context_tokens": 767,
    "candidate_tokens": 4213,
@@ -2259,7 +2576,35 @@
    "answer": "To ensure that a webhook request really came from Orbitly, you must check the `Orbitly-Signature` header included with every delivery [2]. \n\nTo verify this signature:\n1. Split the header into the timestamp `t` and the signature `v1` [2].\n2. Construct the signed payload by combining the timestamp, a full stop, and the exact raw request body [2].\n3. Compute an HMAC-SHA256 of the payload using your signing secret, and compare the result to `v1` using a constant-time comparison [2].\n4. Reject the request if the timestamp `t` is more than 300 seconds old to prevent replay attacks [2].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 4356.4
+   "total_ms": 4268.700000000001,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "A webhook request from Orbitly includes an `Orbitly-Signature` header.",
+     "evidence": "Every delivery carries an `Orbitly-Signature` header:\n\n```\nOrbitly-Signature: t=1767225600,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd\n```",
+     "supported": true
+    },
+    {
+     "claim": "The `Orbitly-Signature` header contains a timestamp `t` and a signature `v1`.",
+     "evidence": "1. Split the header into the timestamp `t` and the signature `v1`.",
+     "supported": true
+    },
+    {
+     "claim": "The signed payload is built by concatenating the timestamp, a full stop, and the raw request body exactly as received.",
+     "evidence": "2. Build the signed payload: the timestamp, a full stop, then the raw request body, exactly as received.",
+     "supported": true
+    },
+    {
+     "claim": "The signature is verified by computing an HMAC-SHA256 of the payload with your signing secret and comparing it to `v1` using a constant-time comparison.",
+     "evidence": "3. Compute an HMAC-SHA256 of that payload with your signing secret, and compare it with `v1` using a constant-time comparison.",
+     "supported": true
+    },
+    {
+     "claim": "The request should be rejected if the timestamp `t` is more than 300 seconds old.",
+     "evidence": "4. Reject the request if `t` is more than 300 seconds old. This stops an attacker from replaying a captured request later.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2267,9 +2612,9 @@
    "type": "paraphrase",
    "question": "Can I make sure my customers' information never leaves Europe?",
    "search_ms": [
-    683.9,
-    604.3,
-    629.1999999999999
+    707.3,
+    691.9,
+    701.0
    ],
    "context_tokens": 849,
    "candidate_tokens": 3533,
@@ -2303,7 +2648,30 @@
    "answer": "Yes, you can keep customer data inside the European Union by creating your project in either the `eu-west` or `eu-central` region [1]. Additionally, you must set `data_residency: strict` on the project in your configuration [1]. With strict residency enabled, all project data—including deployments, logs, environment variables, and backups—is stored and processed exclusively inside that region [1]. Note that workspace-level records like member lists and billing details are always stored in `us-east` [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 2450.2
+   "total_ms": 2522.0,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "You can keep customer data inside the European Union by creating your project in either the eu-west or eu-central region.",
+     "evidence": "To keep customer data inside the European Union, create the project in `eu-west` or `eu-central` and set `data_residency: strict`.",
+     "supported": true
+    },
+    {
+     "claim": "You must set data_residency: strict on the project in your configuration.",
+     "evidence": "Enterprise workspaces can set `data_residency: strict` on a project.",
+     "supported": true
+    },
+    {
+     "claim": "With strict residency enabled, all project data—including deployments, logs, environment variables, and backups—is stored and processed exclusively inside that region.",
+     "evidence": "With strict residency, all project data, including deployments, logs, environment variables and backups, is stored and processed only inside the project's region.",
+     "supported": true
+    },
+    {
+     "claim": "Workspace-level records like member lists and billing details are always stored in us-east.",
+     "evidence": "Workspace-level records, such as the member list and billing details, are always stored in `us-east`.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2311,9 +2679,9 @@
    "type": "paraphrase",
    "question": "I just signed up. How do I send my very first request?",
    "search_ms": [
-    814.4,
-    760.8000000000001,
-    747.0999999999999
+    858.0,
+    854.8000000000001,
+    749.8000000000001
    ],
    "context_tokens": 1195,
    "candidate_tokens": 3881,
@@ -2347,7 +2715,30 @@
    "answer": "To make your first API call, you can list the projects in your workspace by sending your API key as a bearer token in the `Authorization` header [2]. \n\nHere is how you can do it using `curl` [2]:\n```bash\nexport ORBITLY_API_KEY=\"orb_test_...\"\ncurl https://api.orbitly.example/v2/projects \\\n  -H \"Authorization: Bearer $ORBITLY_API_KEY\"\n```\n\nAlternatively, you can use the Python SDK, which automatically reads the `ORBITLY_API_KEY` from your environment [2][5]:\n```python\nfrom orbitly import Client\n\nclient = Client()  \nfor project in client.projects.list():\n    print(project.id, project.region)\n```",
    "answerable": true,
    "citations": 2,
-   "total_ms": 2571.1000000000004
+   "total_ms": 2665.1000000000004,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "You can list the projects in your workspace by sending your API key as a bearer token in the Authorization header.",
+     "evidence": "Send the key in the `Authorization` header as a bearer token:",
+     "supported": true
+    },
+    {
+     "claim": "The curl example uses the Authorization: Bearer $ORBITLY_API_KEY header to list projects.",
+     "evidence": "-H \"Authorization: Bearer $ORBITLY_API_KEY\"",
+     "supported": true
+    },
+    {
+     "claim": "The Python SDK automatically reads the ORBITLY_API_KEY environment variable.",
+     "evidence": "client = Client()  # reads ORBITLY_API_KEY from the environment",
+     "supported": true
+    },
+    {
+     "claim": "The Python SDK code lists projects and prints each project's id and region.",
+     "evidence": "for project in client.projects.list():\\n    print(project.id, project.region)",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2355,9 +2746,9 @@
    "type": "multi-doc",
    "question": "What changed about webhook signing in v2.3?",
    "search_ms": [
-    995.9,
-    754.9,
-    745.3
+    723.6,
+    696.2,
+    700.1999999999999
    ],
    "context_tokens": 734,
    "candidate_tokens": 3628,
@@ -2395,7 +2786,25 @@
    "answer": "Version 2.3 introduced webhook signatures with replay protection via the new `Orbitly-Signature` header, which signs the timestamp and raw body using HMAC-SHA256 [1][2]. The old `X-Orbitly-Hmac` header was deprecated in v2.3, though it was still sent alongside the new header during the transition [1][2]. Additionally, rolling a signing secret in v2.3 caused Orbitly to sign with both the old and new secrets for a grace period [2].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 4157.299999999999
+   "total_ms": 4102.599999999999,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "Version 2.3 introduced webhook signatures with replay protection via the new `Orbitly-Signature` header, which signs the timestamp and raw body using HMAC-SHA256.",
+     "evidence": "Introduced webhook signatures with replay protection. The new `Orbitly-Signature` header signs the timestamp together with the raw body using HMAC-SHA256.",
+     "supported": true
+    },
+    {
+     "claim": "The old `X-Orbitly-Hmac` header was deprecated in v2.3, though it was still sent alongside the new header during the transition.",
+     "evidence": "The old `X-Orbitly-Hmac` header was deprecated but still sent alongside the new one until v2.4.",
+     "supported": true
+    },
+    {
+     "claim": "Rolling a signing secret in v2.3 caused Orbitly to sign with both the old and new secrets for a grace period.",
+     "evidence": "When you roll a signing secret, Orbitly signs with both the old and the new secret for 24 hours, and the header contains two `v1` entries.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2403,9 +2812,9 @@
    "type": "multi-doc",
    "question": "How many requests per minute does the Team plan allow, and what happens when I go over that?",
    "search_ms": [
-    871.2,
-    775.0999999999999,
-    771.6
+    784.8,
+    757.4000000000001,
+    757.0
    ],
    "context_tokens": 910,
    "candidate_tokens": 3883,
@@ -2443,7 +2852,25 @@
    "answer": "The Team plan allows a default of 600 requests per minute, which is adjustable to 1,200 [5]. This per-minute quota protects the platform from bursts and is enforced with the `ERR_QUOTA_429` error code [5]. Paying for monthly overages never lifts this per-minute quota [5].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 2195.7999999999997
+   "total_ms": 2178.1,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "The Team plan allows a default of 600 requests per minute, which is adjustable to 1,200.",
+     "evidence": "Requests per minute | 600 (adjustable to 1,200) (from the plan comparison table).",
+     "supported": true
+    },
+    {
+     "claim": "This per-minute quota protects the platform from bursts and is enforced with the `ERR_QUOTA_429` error code.",
+     "evidence": "The per‑minute quota protects the platform from bursts and is enforced with `ERR_QUOTA_429`.",
+     "supported": true
+    },
+    {
+     "claim": "Paying for monthly overages never lifts this per-minute quota.",
+     "evidence": "Paying for overage never lifts the per‑minute quota.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2451,9 +2878,9 @@
    "type": "multi-doc",
    "question": "Does the Python SDK retry failed requests safely, and which errors does it retry?",
    "search_ms": [
-    906.7,
-    833.0,
-    843.4
+    818.5,
+    777.5,
+    790.2
    ],
    "context_tokens": 660,
    "candidate_tokens": 3786,
@@ -2491,7 +2918,20 @@
    "answer": "Yes, the Python SDK retries failed requests safely using `auto_idempotency` to keep the same `Idempotency-Key` across all retries of a POST call [3]. It retries `ERR_QUOTA_429`, `ERR_CONCURRENCY_429`, HTTP status codes 500, 502, 503, and 504, as well as connection errors [3].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 2022.7
+   "total_ms": 1969.5,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "The Python SDK retries failed requests safely using auto_idempotency to keep the same Idempotency-Key across all retries of a POST call.",
+     "evidence": "Because `auto_idempotency` keeps the same `Idempotency-Key` across all retries of one POST call, a retried create can never produce a duplicate.",
+     "supported": true
+    },
+    {
+     "claim": "The Python SDK retries ERR_QUOTA_429, ERR_CONCURRENCY_429, HTTP status codes 500, 502, 503, and 504, as well as connection errors.",
+     "evidence": "The client retries `ERR_QUOTA_429`, `ERR_CONCURRENCY_429`, HTTP 500, 502, 503 and 504, and connection errors.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2499,9 +2939,9 @@
    "type": "filtered",
    "question": "Which plan includes SSO?",
    "search_ms": [
-    196.3,
-    137.6,
-    132.2
+    142.7,
+    146.3,
+    139.5
    ],
    "context_tokens": 821,
    "candidate_tokens": 821,
@@ -2535,7 +2975,15 @@
    "answer": "Single sign-on (SAML) is included only on the Enterprise plan [1][2].",
    "answerable": true,
    "citations": 2,
-   "total_ms": 6685.599999999999
+   "total_ms": 6690.7,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "Single sign-on (SAML) is included only on the Enterprise plan.",
+     "evidence": "Single sign-on with SAML 2.0 is available only on the Enterprise plan.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2543,9 +2991,9 @@
    "type": "filtered",
    "question": "Which error code means my key is valid but missing a permission?",
    "search_ms": [
-    665.6,
-    601.2,
-    605.0
+    687.4000000000001,
+    689.6,
+    714.6
    ],
    "context_tokens": 843,
    "candidate_tokens": 3290,
@@ -2579,7 +3027,15 @@
    "answer": "`ERR_SCOPE_403` means the key is valid but lacks the scope or permission that the endpoint needs [1].",
    "answerable": true,
    "citations": 1,
-   "total_ms": 2044.7
+   "total_ms": 2129.3,
+   "faithfulness": 1.0,
+   "claims": [
+    {
+     "claim": "ERR_SCOPE_403 means the key is valid but lacks the scope or permission that the endpoint needs",
+     "evidence": "`ERR_SCOPE_403` | 403 | The key is valid but lacks the scope this endpoint needs, for example `write` or `admin`.",
+     "supported": true
+    }
+   ]
   },
   {
    "mode": "hybrid_rerank",
@@ -2587,9 +3043,9 @@
    "type": "unanswerable",
    "question": "Does Orbitly offer a GraphQL API?",
    "search_ms": [
-    830.4,
-    769.5,
-    760.4
+    809.4,
+    794.0999999999999,
+    753.6
    ],
    "context_tokens": 372,
    "candidate_tokens": 3883,
@@ -2603,7 +3059,7 @@
    "answer": "I don't know based on the provided documents.",
    "answerable": false,
    "citations": 0,
-   "total_ms": 2090.7
+   "total_ms": 2115.3
   },
   {
    "mode": "hybrid_rerank",
@@ -2611,9 +3067,9 @@
    "type": "unanswerable",
    "question": "Which Kubernetes version do Orbitly deployments run on?",
    "search_ms": [
-    650.2,
-    648.7,
-    673.2
+    589.1,
+    598.1,
+    600.1
    ],
    "context_tokens": 651,
    "candidate_tokens": 3433,
@@ -2627,7 +3083,7 @@
    "answer": "I don't know based on the provided documents.",
    "answerable": false,
    "citations": 0,
-   "total_ms": 2511.8
+   "total_ms": 2459.7
   },
   {
    "mode": "hybrid_rerank",
@@ -2635,9 +3091,9 @@
    "type": "unanswerable",
    "question": "What is the phone number for Orbitly support?",
    "search_ms": [
-    676.4,
-    663.6,
-    679.5
+    586.8000000000001,
+    585.7,
+    581.8
    ],
    "context_tokens": 802,
    "candidate_tokens": 3452,
@@ -2651,7 +3107,7 @@
    "answer": "I don't know based on the provided documents.",
    "answerable": false,
    "citations": 0,
-   "total_ms": 5782.900000000001
+   "total_ms": 5692.200000000001
   }
  ]
 }

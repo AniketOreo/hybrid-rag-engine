@@ -9,7 +9,7 @@ A FastAPI microservice that answers questions from your own documents with groun
 
 It's built without LangChain, LangGraph, or LlamaIndex.
 
-> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion), Phase 3 (BM25 sparse vectors), Phase 4 (hybrid retrieval with RRF), Phase 5 (FlashRank reranking), Phase 6 (grounded answers with citations), Phase 7 (semantic cache), Phase 8 (API hardening).
+> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion), Phase 3 (BM25 sparse vectors), Phase 4 (hybrid retrieval with RRF), Phase 5 (FlashRank reranking), Phase 6 (grounded answers with citations), Phase 7 (semantic cache), Phase 8 (API hardening), Phase 9 (evaluation), Phase 10 (test suite).
 
 ## Retrieval
 
@@ -59,6 +59,38 @@ Invoke-RestMethod -Method Post http://localhost:8000/query -ContentType "applica
 - **Missing citations:** Gemini occasionally forgets them, so an uncited answer is requested once more. If it is still uncited, the response says so in `notes`.
 - **No half answers:** a reply cut off by the token limit, or an empty one, is an error (HTTP 502).
 - **Timings:** `latency_ms` reports every stage. `debug: true` adds the full retrieval trace.
+
+## Evaluation results
+
+15 questions, frozen in git (`eval-v1`) before any retrieval code existed, run through each mode with the semantic cache off. Full details, including every answer and verdict, are in `reports/latest.json`.
+
+| | `dense` | `hybrid` | `hybrid_rerank` |
+|---|---|---|---|
+| Right document in the first 5 (Recall@5) | 1.00 | 1.00 | 0.93 |
+| Right section in the first 5 (Recall@5) | 0.97 | 0.93 | 0.83 |
+| Document MRR | 0.97 | 0.96 | 0.85 |
+| Section MRR | 0.84 | 0.83 | 0.66 |
+| Faithfulness (claims backed by the sources) | 1.00 (44/44) | 1.00 (45/45) | 1.00 (43/43) |
+| Refused the 3 unanswerable questions | 3/3 | 3/3 | 3/3 |
+| p95 search time (without Gemini) | 2 ms | 5 ms | 1,199 ms |
+| Median time to a full answer | 4.0 s | 5.0 s | 4.1 s |
+| Context sent to Gemini (estimated tokens) | 806 | 859 | 883 |
+
+What this shows:
+
+- **Every answer was faithful**, in all three modes. The judge is `gpt-oss-120b` on Groq, so a different company's model grades Gemini's answers.
+- **The judge can spot mistakes.** `scripts/check_judge.py` changes one number in each answer that contains one; the judge flagged 10 of 10. Other kinds of mistake weren't tested.
+- **Hybrid search ties with dense search, and the FlashRank reranker made ranking worse** on this small corpus, so `hybrid` is the default and reranking is optional.
+- **Sending 5 chunks instead of all 25 candidates cuts the context by about 77%** (3,720 to 859 tokens in `hybrid`).
+
+Limits: with 15 questions, one question is worth about 7 points and small differences are noise. Faithful doesn't mean complete: an answer can be fully backed by its sources and still miss the best section. Answer times are mostly Gemini's free tier, where single calls ranged from 1 to 66 seconds, so the modes' total times aren't a fair speed comparison. The p95 of the full answer time (11-31 s) is close to the slowest single call.
+
+```powershell
+python -m eval.run_eval                    # needs GEMINI_API_KEY and GROQ_API_KEY
+python -m eval.run_eval --retrieval-only   # fast: no answers, no judge
+```
+
+Every reply is saved in `.eval_cache/`, so an interrupted run continues and a re-run makes no API calls.
 
 ## API
 
@@ -181,7 +213,12 @@ reports/    evaluation output
 ## Tests
 
 ```powershell
-pytest            # offline tests (default)
+pytest            # offline tests (default): no keys, no internet
 pytest -m slow    # needs the FlashRank model
-pytest -m live    # calls the real Gemini API
+pytest -m live    # calls the real Gemini and Groq APIs
+pytest --cov=app --cov=eval --cov-branch
 ```
+
+- **Offline by default:** Gemini, the judge and the reranker are replaced by fakes, and a fixture blocks connections to other machines, so a forgotten fake fails instead of spending quota.
+- **Coverage:** 96% of `app/` and `eval/` (lines and branches).
+- **Do the tests catch bugs?** 28 key lines (filters, RRF constant, cache key, citations, admin key, locking...) were broken on purpose, one at a time. The tests failed all 28 times.
