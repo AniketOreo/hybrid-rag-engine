@@ -4,6 +4,8 @@
 
 A FastAPI service that answers questions from your own documents, with a citation for every claim, plus an evaluation harness that measures how well it does. Built from scratch in Python with Gemini and Qdrant, without LangChain, LangGraph or LlamaIndex.
 
+**[Try the live demo](https://hybrid-rag-engine-htyt.onrender.com)** (the free server may need a minute to wake up)
+
 ![The demo website: an answer with its source, a 3D map of the documents, and the rankings that found it](docs/images/demo.png)
 
 ```mermaid
