@@ -57,7 +57,7 @@ def server_retry_delay(exc: Exception) -> float | None:
 
 
 def with_retry(fn: Callable[[], T], attempts: int = 3, base_delay: float = 1.0,
-               max_delay: float = 60.0, sleep: Callable[[float], None] = time.sleep) -> T:
+               max_delay: float = 60.0, sleep: Callable[[float], None] | None = None) -> T:
     """Call fn, retrying rate-limit and server errors.
 
     Waits 1 s, 2 s, ... plus jitter, or longer if Gemini says how long to wait. Gives up
@@ -76,7 +76,7 @@ def with_retry(fn: Callable[[], T], attempts: int = 3, base_delay: float = 1.0,
                     raise
                 delay = max(delay, asked + random.uniform(0.5, 1.5))
             log.warning("Gemini call failed (%s); retrying in %.1fs", exc, delay)
-            sleep(delay)
+            (sleep or time.sleep)(delay)
     raise AssertionError("unreachable")
 
 

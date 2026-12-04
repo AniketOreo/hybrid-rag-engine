@@ -166,7 +166,7 @@ def test_gemini_errors_become_safe_errors(settings, make_error, expected, retry_
     assert "secret" not in str(e.value)
 
 
-def test_dropped_connection_counts_as_busy(settings):
+def test_dropped_connection_counts_as_busy(settings, monkeypatch):
     """Uses the real SDK, whose network errors come from httpx2 and not httpx."""
     import socket
     import threading
@@ -189,6 +189,7 @@ def test_dropped_connection_counts_as_busy(settings):
 
     threading.Thread(target=hang_up, daemon=True).start()
     settings.gemini_attempts = 2
+    monkeypatch.setattr("app.llm.time.sleep", lambda s: None)
     client = genai.Client(api_key="test", http_options=types.HttpOptions(
         base_url=f"http://127.0.0.1:{server.getsockname()[1]}", timeout=5000))
     try:
