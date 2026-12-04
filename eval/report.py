@@ -16,7 +16,8 @@ COLUMNS = [  # (header, summary key, format)
     ("Section MRR", "section_mrr", "{:.2f}"),
     ("Faithfulness", "faithfulness", "{:.2f}"), ("Wrongly refused", "wrongly_refused", "{}"),
     ("Correctly refused", "correctly_refused", "{}"),
-    ("p95 search", "p95_search_ms", "{:.0f} ms"), ("p95 total", "p95_total_ms", "{:.0f} ms"),
+    ("p95 search", "p95_search_ms", "{:.0f} ms"), ("Median total", "p50_total_ms", "{:.0f} ms"),
+    ("p95 total", "p95_total_ms", "{:.0f} ms"),
     ("Context tokens", "context_tokens", "{:.0f}"),
 ]
 
