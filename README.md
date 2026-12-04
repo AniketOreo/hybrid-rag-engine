@@ -65,10 +65,10 @@ curl -X POST http://localhost:8000/query -H 'Content-Type: application/json' \
 | Right section in the first 5 (Recall@5) | 0.97 | 0.93 | 0.83 |
 | Document MRR | 0.97 | 0.96 | 0.85 |
 | Section MRR | 0.84 | 0.83 | 0.66 |
-| Faithfulness (claims backed by the sources) | 1.00 (44/44) | 1.00 (45/45) | 1.00 (43/43) |
+| Faithfulness (claims backed by the sources) | 1.00 (44/44) | 1.00 (44/44) | 1.00 (43/43) |
 | Refused the 3 unanswerable questions | 3/3 | 3/3 | 3/3 |
-| p95 search time (without Gemini) | 2 ms | 5 ms | 1,199 ms |
-| Median time to a full answer | 4.0 s | 5.0 s | 4.1 s |
+| p95 search time (without Gemini) | 2 ms | 8 ms | 1,409 ms |
+| Median time to a full answer | 4.0 s | 5.0 s | 4.5 s |
 | Context sent to Gemini (estimated tokens) | 806 | 859 | 883 |
 
 What this shows:
@@ -117,6 +117,7 @@ The tests cover 96% of the code. To check that they catch bugs, 28 key lines wer
 - The judge was only checked against wrong numbers, not other kinds of mistake.
 - One shared knowledge base and one admin key: no user accounts or separate customers.
 - The rate limit counts in memory, so it covers one server process.
+- On a Qdrant server, equally scored chunks can occasionally come back in a different order. The evaluation uses embedded Qdrant, where results repeat exactly.
 - Gemini's free tier is sometimes slow or overloaded, and answers wait for it.
 
 ## Project layout

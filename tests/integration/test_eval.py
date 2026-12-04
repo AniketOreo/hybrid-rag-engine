@@ -15,6 +15,13 @@ from eval.run_eval import (MODES, QUESTIONS, UNANSWERABLE, evaluate, judge_rows,
 from tests.fakes import FakeReranker
 
 
+@pytest.fixture(autouse=True)
+def embedded_qdrant(monkeypatch):
+    """The harness always uses embedded Qdrant, where a re-run gives exactly the same results.
+    A server may order equally scored chunks differently, which would change the prompts."""
+    monkeypatch.delenv("TEST_QDRANT_URL", raising=False)
+
+
 @pytest.fixture
 def cached(services, tmp_path, monkeypatch):
     monkeypatch.setattr(llm_cache, "ask_judge", lambda settings, prompt: {"claims": [
