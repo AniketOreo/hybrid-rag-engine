@@ -97,12 +97,12 @@ class GeminiClient:
                                         types.HttpOptions(timeout=int(self.s.gemini_timeout_s * 1000)))
         return self._client
 
-    def _call(self, fn: Callable[[], T], max_delay: float) -> T:
+    def call(self, fn: Callable[[], T], max_delay: float) -> T:
         """Retry, then raise an error that is safe to show: Gemini's own text stays in the log."""
         from google.genai import errors
 
         try:
-            return with_retry(fn, max_delay=max_delay)
+            return with_retry(fn, attempts=self.s.gemini_attempts, max_delay=max_delay)
         except (errors.APIError, httpx.TransportError) as exc:
             log.error("Gemini call failed for good: %s", exc)
             if is_retryable(exc):
@@ -122,7 +122,7 @@ class GeminiClient:
         size = self.s.embed_batch_size
         for start in range(0, len(texts), size):
             batch = texts[start:start + size]
-            resp = self._call(lambda: self.client.models.embed_content(
+            resp = self.call(lambda: self.client.models.embed_content(
                 model=self.s.embed_model, contents=batch, config=config), max_delay)
             if len(resp.embeddings) != len(batch):
                 raise UpstreamError(f"asked for {len(batch)} embeddings, got {len(resp.embeddings)}")
@@ -135,7 +135,7 @@ class GeminiClient:
         config = types.GenerateContentConfig(
             system_instruction=SYSTEM_PROMPT, temperature=0,
             max_output_tokens=self.s.max_output_tokens)
-        resp = self._call(lambda: self.client.models.generate_content(
+        resp = self.call(lambda: self.client.models.generate_content(
             model=self.s.gen_model, contents=build_prompt(question, context), config=config),
             self.s.query_max_wait_s)
         text = (resp.text or "").strip()

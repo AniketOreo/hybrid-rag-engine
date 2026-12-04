@@ -34,3 +34,18 @@ def test_live_answers_are_cited_and_unanswerable_questions_declined(gemini):
     answer = gemini.generate("How long do old keys work after rotation?", context)
     assert "24" in answer and "[1]" in answer
     assert is_dont_know(gemini.generate("What colour is the logo?", context))
+
+
+def test_live_judge_catches_a_wrong_number(gemini):
+    from eval.judge import JudgeResult, ask_judge, build_judge_prompt, faithfulness
+
+    source = ('<source id="1" doc="a.md" section="Keys">\nOld keys keep working for 24 hours '
+              "after rotation. Rotation needs the admin scope.\n</source>")
+    question = "How long do old keys work, and which scope does rotation need?"
+
+    def score(answer):
+        return faithfulness(JudgeResult(**ask_judge(
+            gemini, build_judge_prompt(question, source, answer))))
+
+    assert score("Old keys work for 24 hours [1]. Rotation needs the admin scope [1].") == 1
+    assert score("Old keys work for 48 hours [1]. Rotation needs the admin scope [1].") == 0.5

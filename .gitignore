@@ -13,6 +13,8 @@ htmlcov/
 qdrant_data/
 models/
 
+.eval_cache/
+
 # Eval output (latest.json is committed later)
 reports/*
 !reports/.gitkeep

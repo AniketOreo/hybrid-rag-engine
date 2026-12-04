@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     gen_model: str = "gemini-3.5-flash-lite"
     judge_model: str = "gemini-3.5-flash"
     gemini_timeout_s: float = 30      # one HTTP call
+    gemini_attempts: int = 3
     query_max_wait_s: float = 10      # longest pause before a retry while a user waits
     max_output_tokens: int = 2048   # includes any tokens the model spends thinking
     embed_dim: int = 768
