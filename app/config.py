@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     embed_model: str = "gemini-embedding-001"
     gen_model: str = "gemini-3.5-flash-lite"
     judge_model: str = "gemini-3.5-flash"
+    gemini_timeout_s: float = 30      # one HTTP call
+    query_max_wait_s: float = 10      # longest pause before a retry while a user waits
     max_output_tokens: int = 2048   # includes any tokens the model spends thinking
     embed_dim: int = 768
     embed_batch_size: int = 100
@@ -41,6 +43,11 @@ class Settings(BaseSettings):
 
     # POST /ingest {"path": ...} may only read folders inside this directory
     ingest_root: str = "data"
+
+    # Access
+    admin_key: str = ""               # when set, POST /ingest needs it in X-Admin-Key
+    public_demo: bool = False         # POST /ingest is never open, even without an admin_key
+    rate_limit_per_minute: int = 30   # /query and /search, per client IP; 0 turns it off
 
 
 @lru_cache

@@ -11,6 +11,7 @@ import httpx
 import numpy as np
 
 from app.config import Settings
+from app.errors import GenerationError, NotConfigured, UpstreamBusy, UpstreamError
 from app.prompts import SYSTEM_PROMPT, build_prompt
 
 log = logging.getLogger(__name__)
@@ -25,10 +26,6 @@ class Embedder(Protocol):
 
 class LLM(Embedder, Protocol):
     def generate(self, question: str, context: str) -> str: ...
-
-
-class GenerationError(Exception):
-    """Gemini answered, but without a complete, usable text."""
 
 
 def normalize(values) -> list[float]:
@@ -93,25 +90,42 @@ class GeminiClient:
         """Created on first use, so the service can start (and tests run) without a key."""
         if self._client is None:
             if not self.s.gemini_api_key:
-                raise RuntimeError("GEMINI_API_KEY is not set. Add it to .env.")
+                raise NotConfigured("GEMINI_API_KEY is not set. Add it to .env.")
             from google import genai
-            self._client = genai.Client(api_key=self.s.gemini_api_key)
+            from google.genai import types
+            self._client = genai.Client(api_key=self.s.gemini_api_key, http_options=
+                                        types.HttpOptions(timeout=int(self.s.gemini_timeout_s * 1000)))
         return self._client
+
+    def _call(self, fn: Callable[[], T], max_delay: float) -> T:
+        """Retry, then raise an error that is safe to show: Gemini's own text stays in the log."""
+        from google.genai import errors
+
+        try:
+            return with_retry(fn, max_delay=max_delay)
+        except (errors.APIError, httpx.TransportError) as exc:
+            log.error("Gemini call failed for good: %s", exc)
+            if is_retryable(exc):
+                raise UpstreamBusy("Gemini is busy or unreachable, please try again soon",
+                                   retry_after=server_retry_delay(exc) or 30) from exc
+            raise UpstreamError("Gemini rejected the request") from exc
 
     def embed(self, texts: list[str], task_type: str) -> list[list[float]]:
         """task_type: RETRIEVAL_DOCUMENT for chunks, RETRIEVAL_QUERY for questions."""
         from google.genai import types
 
+        # ingesting can wait for the per-minute quota to reset; a user with a question can't
+        max_delay = 60.0 if task_type == "RETRIEVAL_DOCUMENT" else self.s.query_max_wait_s
         config = types.EmbedContentConfig(task_type=task_type,
                                           output_dimensionality=self.s.embed_dim)
         vectors: list[list[float]] = []
         size = self.s.embed_batch_size
         for start in range(0, len(texts), size):
             batch = texts[start:start + size]
-            resp = with_retry(lambda: self.client.models.embed_content(
-                model=self.s.embed_model, contents=batch, config=config))
+            resp = self._call(lambda: self.client.models.embed_content(
+                model=self.s.embed_model, contents=batch, config=config), max_delay)
             if len(resp.embeddings) != len(batch):
-                raise RuntimeError(f"asked for {len(batch)} embeddings, got {len(resp.embeddings)}")
+                raise UpstreamError(f"asked for {len(batch)} embeddings, got {len(resp.embeddings)}")
             vectors.extend(normalize(e.values) for e in resp.embeddings)
         return vectors
 
@@ -121,8 +135,9 @@ class GeminiClient:
         config = types.GenerateContentConfig(
             system_instruction=SYSTEM_PROMPT, temperature=0,
             max_output_tokens=self.s.max_output_tokens)
-        resp = with_retry(lambda: self.client.models.generate_content(
-            model=self.s.gen_model, contents=build_prompt(question, context), config=config))
+        resp = self._call(lambda: self.client.models.generate_content(
+            model=self.s.gen_model, contents=build_prompt(question, context), config=config),
+            self.s.query_max_wait_s)
         text = (resp.text or "").strip()
         reason = resp.candidates[0].finish_reason if resp.candidates else None
         if not text or reason == types.FinishReason.MAX_TOKENS:

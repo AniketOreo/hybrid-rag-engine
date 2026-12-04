@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 from google.genai import errors
 
+from app.errors import UpstreamBusy, UpstreamError
 from app.llm import GeminiClient, normalize, server_retry_delay, with_retry
 
 
@@ -59,7 +60,7 @@ def test_embed_retries_rate_limit(settings, monkeypatch):
 def test_embed_gives_up_after_three_attempts(settings, monkeypatch):
     monkeypatch.setattr("app.llm.time.sleep", lambda s: None)
     models = StubModels(fail_first=5, status=503)
-    with pytest.raises(errors.APIError):
+    with pytest.raises(UpstreamBusy):
         make_client(settings, models).embed(["a"], "RETRIEVAL_QUERY")
     assert len(models.calls) == 3
 
@@ -146,3 +147,20 @@ def test_generate_rejects_incomplete_answers(settings, text, reason):
     client, _ = _generating_client(settings, text, types.FinishReason[reason])
     with pytest.raises(GenerationError):
         client.generate("Why?", "CONTEXT")
+
+
+@pytest.mark.parametrize("make_error, expected, retry_after", [
+    (lambda: quota_error("3600s"), UpstreamBusy, 3600),
+    (lambda: errors.ClientError(400, {"error": {"message": "API key sk-secret invalid"}}),
+     UpstreamError, None),
+])
+def test_gemini_errors_become_safe_errors(settings, make_error, expected, retry_after):
+    def generate_content(**kwargs):
+        raise make_error()
+
+    client = GeminiClient(settings, client=SimpleNamespace(
+        models=SimpleNamespace(generate_content=generate_content)))
+    with pytest.raises(UpstreamError) as e:
+        client.generate("Why?", "CONTEXT")
+    assert type(e.value) is expected and e.value.retry_after == retry_after
+    assert "secret" not in str(e.value)

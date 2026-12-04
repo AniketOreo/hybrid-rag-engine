@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from time import perf_counter
 
+from app.errors import BadRequest
 from app.filters import build_filter
 from app.schemas import Mode, RetrievalResult
 from app.services import Services
@@ -26,7 +27,7 @@ def retrieve(question: str, mode: Mode = "hybrid", filters: dict | None = None, 
     """Pass query_vector to reuse an embedding already made (the cache lookup does this)."""
     s, qdrant = services.settings, services.qdrant
     if mode == "hybrid_rerank" and services.reranker is None:
-        raise ValueError("mode 'hybrid_rerank' is unavailable: the reranker is not loaded")
+        raise BadRequest("mode 'hybrid_rerank' is unavailable: the reranker is not loaded")
     flt = build_filter(filters)
     timings: dict[str, float] = {}
     notes: list[str] = []

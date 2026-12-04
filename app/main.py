@@ -1,37 +1,77 @@
-"""FastAPI app: /query, /search, /ingest, /health. Hardened (auth, limits) in Phase 8.
+"""FastAPI app: /query, /search, /ingest, /health. Interactive docs at /docs.
 
 Run:  uvicorn app.main:app --reload
+
+Endpoints are plain `def`, so FastAPI runs them in worker threads: slow Gemini calls and
+CPU-bound reranking never block the event loop.
 """
 from __future__ import annotations
 
+import hmac
+import json
 import logging
-from contextlib import asynccontextmanager, contextmanager
+import math
+import threading
+import uuid
+from contextlib import asynccontextmanager
+from time import perf_counter
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Request, Security
+from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
+from qdrant_client.http.exceptions import ApiException
 
+from app.errors import AppError, BadRequest, Conflict, Forbidden, RateLimited
 from app.ingest import ingest_documents, load_folder, resolve_ingest_path
 from app.pipeline import answer
-from app.retrieval import retrieve
+from app.ratelimit import RateLimiter
+from app.retrieval import elapsed_ms, retrieve
 from app.schemas import (IngestRequest, IngestResponse, QueryRequest, QueryResponse,
                          RetrievalResult, SearchRequest)
 from app.services import Services, build_services
 from app.store import count_points, ensure_collections, get_meta
 
 log = logging.getLogger(__name__)
+admin_key_header = APIKeyHeader(name="X-Admin-Key", auto_error=False)
 
 
-@contextmanager
-def api_errors(action: str):
-    """Bad input -> 400, not configured -> 503, anything else (e.g. Gemini down) -> 502."""
-    try:
-        yield
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except RuntimeError as e:  # e.g. GEMINI_API_KEY missing
-        raise HTTPException(status_code=503, detail=str(e))
-    except Exception as e:
-        log.exception("%s failed", action)
-        raise HTTPException(status_code=502, detail=f"{action} failed: {type(e).__name__}")
+def setup_logging() -> None:
+    """uvicorn only configures its own loggers; without this, the app's INFO lines vanish."""
+    logger = logging.getLogger("app")
+    logger.setLevel(logging.INFO)
+    logger.propagate = False    # FlashRank also configures the root logger: no double lines
+    if not logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+        logger.addHandler(handler)
+
+
+def svc(request: Request) -> Services:
+    return request.app.state.services
+
+
+def require_admin(request: Request, key: str | None = Security(admin_key_header)) -> None:
+    """Open when no ADMIN_KEY is set (local development), except in a public demo."""
+    s = svc(request).settings
+    if not s.admin_key and not s.public_demo:
+        return
+    if not s.admin_key or not hmac.compare_digest((key or "").encode(), s.admin_key.encode()):
+        raise Forbidden("a valid X-Admin-Key header is required")
+
+
+def limit_rate(request: Request) -> None:
+    """The client IP comes from the connection, never straight from X-Forwarded-For, which
+    anyone can fake. Behind a proxy, run uvicorn with --forwarded-allow-ips."""
+    wait = request.app.state.limiter.wait_time(request.client.host if request.client else "?")
+    if wait > 0:
+        raise RateLimited("too many requests, please slow down", retry_after=wait)
+
+
+def error_response(request: Request, status: int, message: str,
+                   retry_after: float | None = None) -> JSONResponse:
+    headers = {"Retry-After": str(math.ceil(retry_after))} if retry_after else None
+    return JSONResponse({"detail": message, "request_id": request.state.request_id},
+                        status_code=status, headers=headers)
 
 
 def create_app(services: Services | None = None) -> FastAPI:
@@ -40,16 +80,46 @@ def create_app(services: Services | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         owned = services is None
-        app.state.services = services or build_services()
-        ensure_collections(app.state.services.qdrant, app.state.services.settings)
+        if owned:
+            setup_logging()
+        s = services or build_services()     # clients and the reranker model load once, here
+        app.state.services = s
+        app.state.limiter = RateLimiter(s.settings.rate_limit_per_minute)
+        app.state.ingest_lock = threading.Lock()
+        ensure_collections(s.qdrant, s.settings)
         yield
         if owned:
-            app.state.services.qdrant.close()
+            s.qdrant.close()
 
-    app = FastAPI(title="Hybrid RAG Engine", version="0.6.0", lifespan=lifespan)
+    app = FastAPI(title="Hybrid RAG Engine", version="0.8.0", lifespan=lifespan)
 
-    def svc(request: Request) -> Services:
-        return request.app.state.services
+    @app.middleware("http")
+    async def request_log(request: Request, call_next):
+        """One JSON log line per request. An unexpected error becomes a 500 that shows only
+        the request id; the details stay in the log under the same id."""
+        started = perf_counter()
+        request.state.request_id = request_id = uuid.uuid4().hex[:12]
+        request.state.log = {}
+        try:
+            response = await call_next(request)
+        except Exception:
+            log.exception("unexpected error, request_id=%s", request_id)
+            response = error_response(request, 500, "internal error")
+        response.headers["X-Request-ID"] = request_id
+        log.info(json.dumps({"request_id": request_id, "method": request.method,
+                             "path": request.url.path, "status": response.status_code,
+                             "ms": elapsed_ms(started), **request.state.log}))
+        return response
+
+    @app.exception_handler(AppError)
+    def app_error(request: Request, e: AppError):
+        request.state.log["error"] = f"{type(e).__name__}: {e}"
+        return error_response(request, e.status, str(e), e.retry_after)
+
+    @app.exception_handler(ApiException)
+    def qdrant_error(request: Request, e: ApiException):
+        log.error("Qdrant call failed, request_id=%s: %s", request.state.request_id, e)
+        return error_response(request, 503, "the search index is unavailable", retry_after=10)
 
     @app.get("/health")
     def health(request: Request):
@@ -57,34 +127,43 @@ def create_app(services: Services | None = None) -> FastAPI:
         meta = get_meta(s.qdrant, s.settings)
         return {"status": "ok", "points": count_points(s.qdrant, s.settings),
                 "corpus_version": meta.get("corpus_version", 0), "avgdl": meta.get("avgdl"),
-                "embed_model": s.settings.embed_model,
+                "embed_model": s.settings.embed_model, "gen_model": s.settings.gen_model,
                 "reranker": s.reranker.model_name if s.reranker else None}
 
-    @app.post("/query", response_model=QueryResponse)
+    @app.post("/query", response_model=QueryResponse, dependencies=[Depends(limit_rate)])
     def query(body: QueryRequest, request: Request):
         """Answer a question from the ingested documents, with citations."""
-        with api_errors("query"):
-            return answer(body.question, body.mode, body.filters, services=svc(request),
-                          debug=body.debug, use_cache=body.use_cache)
+        r = answer(body.question, body.mode, body.filters, services=svc(request),
+                   debug=body.debug, use_cache=body.use_cache)
+        request.state.log.update(mode=r.mode, cache_hit=r.cache_hit, answerable=r.answerable,
+                                 citations=len(r.citations), latency_ms=r.latency_ms)
+        return r
 
-    @app.post("/search", response_model=RetrievalResult)
+    @app.post("/search", response_model=RetrievalResult, dependencies=[Depends(limit_rate)])
     def search(body: SearchRequest, request: Request):
         """Retrieval only, no answer generation: shows which chunks each mode finds."""
-        with api_errors("search"):
-            return retrieve(body.question, body.mode, body.filters, services=svc(request),
-                            debug=body.debug)
+        r = retrieve(body.question, body.mode, body.filters, services=svc(request),
+                     debug=body.debug)
+        request.state.log.update(mode=r.mode, latency_ms=r.timings)
+        return r
 
-    @app.post("/ingest", response_model=IngestResponse)
+    @app.post("/ingest", response_model=IngestResponse, dependencies=[Depends(require_admin)])
     def ingest(body: IngestRequest, request: Request):
+        """Load or replace documents. Needs X-Admin-Key when ADMIN_KEY is set."""
         s = svc(request)
-        with api_errors("ingest"):
-            if body.path is not None:
-                docs = load_folder(resolve_ingest_path(body.path, s.settings.ingest_root))
-            else:
-                docs = body.documents
-            if not docs:
-                raise ValueError("no documents to ingest")
+        if body.path is not None:
+            docs = load_folder(resolve_ingest_path(body.path, s.settings.ingest_root))
+        else:
+            docs = body.documents
+        if not docs:
+            raise BadRequest("no documents to ingest")
+        lock = request.app.state.ingest_lock
+        if not lock.acquire(blocking=False):
+            raise Conflict("another ingest is already running")
+        try:
             return ingest_documents(docs, qdrant=s.qdrant, embedder=s.llm, settings=s.settings)
+        finally:
+            lock.release()
 
     return app
 

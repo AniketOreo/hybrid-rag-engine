@@ -102,7 +102,7 @@ class RetrievalResult(BaseModel):
 
 
 class SearchRequest(BaseModel):
-    question: str = Field(min_length=1, max_length=2000)
+    question: str = Field(min_length=1, max_length=500)
     mode: Mode = "hybrid"
     filters: dict[str, FilterValue] | None = None
     debug: bool = False

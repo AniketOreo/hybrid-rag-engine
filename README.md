@@ -9,7 +9,7 @@ A FastAPI microservice that answers questions from your own documents with groun
 
 It's built without LangChain, LangGraph, or LlamaIndex.
 
-> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion), Phase 3 (BM25 sparse vectors), Phase 4 (hybrid retrieval with RRF), Phase 5 (FlashRank reranking), Phase 6 (grounded answers with citations), Phase 7 (semantic cache).
+> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion), Phase 3 (BM25 sparse vectors), Phase 4 (hybrid retrieval with RRF), Phase 5 (FlashRank reranking), Phase 6 (grounded answers with citations), Phase 7 (semantic cache), Phase 8 (API hardening).
 
 ## Retrieval
 
@@ -59,6 +59,32 @@ Invoke-RestMethod -Method Post http://localhost:8000/query -ContentType "applica
 - **Missing citations:** Gemini occasionally forgets them, so an uncited answer is requested once more. If it is still uncited, the response says so in `notes`.
 - **No half answers:** a reply cut off by the token limit, or an empty one, is an error (HTTP 502).
 - **Timings:** `latency_ms` reports every stage. `debug: true` adds the full retrieval trace.
+
+## API
+
+Start it with `uvicorn app.main:app` and open `http://localhost:8000/docs` for interactive docs.
+
+| Endpoint | Purpose |
+|----------|---------|
+| `POST /query` | Ask a question, get a cited answer (`mode`, `filters`, `use_cache`, `debug`) |
+| `POST /search` | Retrieval only |
+| `POST /ingest` | Load or replace documents (needs `X-Admin-Key` when `ADMIN_KEY` is set) |
+| `GET /health` | Index size, document version, model names |
+
+| Status | Meaning |
+|--------|---------|
+| 400, 422 | The request is wrong; the message says why |
+| 403 | Missing or wrong admin key |
+| 409 | Another ingest is already running |
+| 429 | Over 30 questions a minute from one IP (`RATE_LIMIT_PER_MINUTE`); see `Retry-After` |
+| 502 | Gemini rejected the request or gave an unusable answer |
+| 503 | Gemini or Qdrant is busy or unreachable; usually with `Retry-After` |
+| 500 | Unexpected error: the caller sees only a request id, the details are in the log |
+
+- **Logging:** every request writes one JSON line with its request id (also in the `X-Request-ID` header), status and stage timings. That line holds no keys, questions or document text.
+- **Waiting:** a Gemini call times out after 30 s. Busy errors are retried up to 3 times, but a user's question never pauses more than 10 s between tries.
+- **Concurrency:** embedded Qdrant (`memory` and `local`) isn't thread-safe. A stress test of 400 requests on 8 threads failed dozens of times with `IndexError` and SQLite errors, so its calls go through a lock; the same test now passes with no errors. A Qdrant server doesn't need the lock.
+- **Limits:** the rate limiter counts in memory, so it covers one server process.
 
 ## Semantic cache
 

@@ -1,8 +1,8 @@
 import pytest
-from qdrant_client import QdrantClient
 
 from app.config import Settings
 from app.services import Services
+from app.store import make_client
 from tests.fakes import FakeLLM
 
 
@@ -18,8 +18,8 @@ def fake_llm():
 
 
 @pytest.fixture
-def qdrant():
-    client = QdrantClient(":memory:")
+def qdrant(settings):
+    client = make_client(settings)
     yield client
     client.close()
 

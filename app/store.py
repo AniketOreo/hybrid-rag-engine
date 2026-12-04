@@ -1,6 +1,8 @@
 """Qdrant: client factory, collection setup, and the writes the ingest pipeline needs."""
 from __future__ import annotations
 
+import threading
+
 from qdrant_client import QdrantClient, models
 
 from app.config import Settings
@@ -12,11 +14,31 @@ UPSERT_BATCH = 64
 HIT_FIELDS = ["doc_id", "source", "category", "title", "heading_path", "text"]
 
 
-def make_client(s: Settings) -> QdrantClient:
+class LockedClient:
+    """Embedded Qdrant is not thread-safe: a search during a write fails with IndexError or
+    sqlite errors. This runs its calls one at a time (a few ms each). A Qdrant server handles
+    concurrency itself and doesn't need it."""
+
+    def __init__(self, client: QdrantClient):
+        self._client = client
+        self._lock = threading.RLock()
+
+    def __getattr__(self, name: str):
+        attr = getattr(self._client, name)
+        if not callable(attr):
+            return attr
+
+        def locked(*args, **kwargs):
+            with self._lock:
+                return attr(*args, **kwargs)
+        return locked
+
+
+def make_client(s: Settings) -> QdrantClient | LockedClient:
     if s.qdrant_mode == "memory":
-        return QdrantClient(":memory:")
+        return LockedClient(QdrantClient(":memory:"))
     if s.qdrant_mode == "local":
-        return QdrantClient(path=s.qdrant_path)
+        return LockedClient(QdrantClient(path=s.qdrant_path))
     return QdrantClient(url=s.qdrant_url)
 
 

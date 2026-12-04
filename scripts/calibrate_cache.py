@@ -42,7 +42,7 @@ def report(split: str, rows: list[dict]) -> None:
 def main() -> None:
     pairs = [json.loads(line) for line in PAIRS.read_text(encoding="utf-8").splitlines() if line]
     texts = sorted({p[k] for p in pairs for k in "ab"})
-    vecs = dict(zip(texts, GeminiClient(Settings()).embed(texts, "RETRIEVAL_QUERY")))
+    vecs = dict(zip(texts, GeminiClient(Settings(query_max_wait_s=60)).embed(texts, "RETRIEVAL_QUERY")))
     for p in pairs:
         p["sim"] = float(np.dot(vecs[p["a"]], vecs[p["b"]]))
         p["match"] = specifics(p["a"]) == specifics(p["b"])

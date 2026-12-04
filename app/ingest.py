@@ -15,6 +15,7 @@ from qdrant_client import QdrantClient
 from app import cache
 from app.chunking import chunk_document
 from app.config import Settings, get_settings
+from app.errors import BadRequest
 from app.frontmatter import parse_front_matter
 from app.llm import Embedder
 from app.schemas import Chunk, Document, IngestResponse
@@ -31,10 +32,10 @@ AVGDL_DRIFT = 0.10
 def parse_markdown(text: str, source: str) -> Document:
     meta, body = parse_front_matter(text)
     if meta is None:
-        raise ValueError(f"{source}: missing front matter (doc_id, category, title)")
+        raise BadRequest(f"{source}: missing front matter (doc_id, category, title)")
     missing = [k for k in ("doc_id", "category", "title") if not meta.get(k)]
     if missing:
-        raise ValueError(f"{source}: front matter missing {', '.join(missing)}")
+        raise BadRequest(f"{source}: front matter missing {', '.join(missing)}")
     return Document(doc_id=meta["doc_id"], category=meta["category"], title=meta["title"],
                     text=body, source=source)
 
@@ -50,7 +51,7 @@ def _display_path(path: Path) -> str:
 def load_folder(folder: Path) -> list[Document]:
     files = sorted(folder.glob("*.md"))
     if not files:
-        raise ValueError(f"no .md files in {_display_path(folder)}")
+        raise BadRequest(f"no .md files in {_display_path(folder)}")
     return [parse_markdown(p.read_text(encoding="utf-8"), _display_path(p)) for p in files]
 
 
@@ -59,9 +60,9 @@ def resolve_ingest_path(raw: str, root: str) -> Path:
     root_path = Path(root).resolve()
     folder = Path(raw).resolve()
     if not folder.is_relative_to(root_path):
-        raise ValueError(f"path must be inside '{root}'")
+        raise BadRequest(f"path must be inside '{root}'")
     if not folder.is_dir():
-        raise ValueError(f"'{raw}' is not a folder")
+        raise BadRequest(f"'{raw}' is not a folder")
     return folder
 
 
@@ -70,7 +71,7 @@ def ingest_documents(docs: list[Document], *, qdrant: QdrantClient, embedder: Em
     ids = [d.doc_id for d in docs]
     dupes = sorted({i for i in ids if ids.count(i) > 1})
     if dupes:
-        raise ValueError(f"duplicate doc_id(s): {', '.join(dupes)}")
+        raise BadRequest(f"duplicate doc_id(s): {', '.join(dupes)}")
 
     ensure_collections(qdrant, settings)
     chunks: list[Chunk] = []
