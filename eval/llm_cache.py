@@ -1,4 +1,4 @@
-"""Gemini with every reply saved to disk: an interrupted run continues where it stopped, and a
+"""Gemini and the judge, with every reply saved to disk: an interrupted run continues where it stopped, and a
 re-run costs no API calls.
 
 Each reply is stored with the time its successful call took. Waiting for free-tier limits is
@@ -60,7 +60,7 @@ class CachedLLM:
     def judge(self, question: str, context: str, answer: str) -> JudgeResult:
         prompt = build_judge_prompt(question, context, answer)
         return JudgeResult(**self._cached("judge", (self.gemini.s.judge_model, prompt),
-                                          lambda: ask_judge(self.gemini, prompt)))
+                                          lambda: ask_judge(self.gemini.s, prompt)))
 
     def _cached(self, kind: str, key: tuple, call: Callable):
         path = self._path(kind, *key)
@@ -91,10 +91,10 @@ class CachedLLM:
                 return call(), round((time.perf_counter() - started) * 1000, 1)
             except UpstreamBusy as e:
                 if "PerDay" in str(e.__cause__) or e.retry_after > LONGEST_WAIT_S:
-                    raise QuotaUsedUp("daily Gemini quota used up; finished work is saved, "
+                    raise QuotaUsedUp("daily free quota used up; finished work is saved, "
                                       "run the same command again later") from e
                 if attempt == MAX_TRIES:
                     raise
-                print(f"  Gemini busy, waiting {e.retry_after:.0f} s", flush=True)
+                print(f"  busy, waiting {e.retry_after:.0f} s", flush=True)
                 self.sleep(e.retry_after + 1)
         raise AssertionError("unreachable")

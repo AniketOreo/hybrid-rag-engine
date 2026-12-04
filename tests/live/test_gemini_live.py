@@ -36,7 +36,10 @@ def test_live_answers_are_cited_and_unanswerable_questions_declined(gemini):
     assert is_dont_know(gemini.generate("What colour is the logo?", context))
 
 
-def test_live_judge_catches_a_wrong_number(gemini):
+def test_live_judge_catches_a_wrong_number():
+    s = Settings()
+    if not s.groq_api_key:
+        pytest.skip("GROQ_API_KEY not set")
     from eval.judge import JudgeResult, ask_judge, build_judge_prompt, faithfulness
 
     source = ('<source id="1" doc="a.md" section="Keys">\nOld keys keep working for 24 hours '
@@ -45,7 +48,7 @@ def test_live_judge_catches_a_wrong_number(gemini):
 
     def score(answer):
         return faithfulness(JudgeResult(**ask_judge(
-            gemini, build_judge_prompt(question, source, answer))))
+            s, build_judge_prompt(question, source, answer))))
 
     assert score("Old keys work for 24 hours [1]. Rotation needs the admin scope [1].") == 1
     assert score("Old keys work for 48 hours [1]. Rotation needs the admin scope [1].") == 0.5

@@ -17,6 +17,7 @@ from typing import get_args
 
 from app.chunking import estimate_tokens
 from app.config import Settings
+from app.errors import NotConfigured
 from app.ingest import ingest_documents, load_folder
 from app.llm import GeminiClient
 from app.pipeline import answer
@@ -101,7 +102,7 @@ def evaluate(services: Services, questions: list[dict], unanswerable: list[dict]
 
 
 def judge_rows(llm: CachedLLM, rows: list[dict]) -> None:
-    """Runs last, because the judge model has the smallest free quota (20 requests a day)."""
+    """Runs last, so a used-up judge quota can't stop the other measurements."""
     for row in [r for r in rows if "context" in r]:
         print(f"judge {row['mode']:14} {row['id']}", flush=True)
         verdict = llm.judge(row["question"], row["context"], row["answer"])
@@ -131,14 +132,14 @@ def main(argv: list[str] | None = None) -> int:
                         args.repeats, generate=not args.retrieval_only)
         try:
             judge_rows(llm, rows)
-        except QuotaUsedUp as e:
+        except (QuotaUsedUp, NotConfigured) as e:
             print(f"\nJudging is not finished: {e}")
     except QuotaUsedUp as e:
         print(f"\nStopped: {e}")
         return 1
     report = build_report(rows, settings)
     print("\n" + to_markdown(report))
-    print(f"\nGemini calls made: {llm.api_calls}. Saved to {write_report(report, args.reports)}")
+    print(f"\nAPI calls made: {llm.api_calls}. Saved to {write_report(report, args.reports)}")
     return 0
 
 

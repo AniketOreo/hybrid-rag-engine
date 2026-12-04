@@ -17,7 +17,7 @@ from tests.fakes import FakeReranker
 
 @pytest.fixture
 def cached(services, tmp_path, monkeypatch):
-    monkeypatch.setattr(llm_cache, "ask_judge", lambda gemini, prompt: {"claims": [
+    monkeypatch.setattr(llm_cache, "ask_judge", lambda settings, prompt: {"claims": [
         {"claim": "a", "evidence": "a", "supported": True}, {"claim": "b", "supported": False}]})
     fake = services.llm
     fake.s = services.settings

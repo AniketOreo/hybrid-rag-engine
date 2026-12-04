@@ -12,13 +12,16 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     embed_model: str = "gemini-embedding-001"
     gen_model: str = "gemini-3.5-flash-lite"
-    judge_model: str = "gemini-3.5-flash"
     gemini_timeout_s: float = 30      # one HTTP call
     gemini_attempts: int = 3
     query_max_wait_s: float = 10      # longest pause before a retry while a user waits
     max_output_tokens: int = 2048   # includes any tokens the model spends thinking
     embed_dim: int = 768
     embed_batch_size: int = 100
+
+    # Evaluation judge, on Groq (only the eval harness uses it)
+    groq_api_key: str = ""
+    judge_model: str = "openai/gpt-oss-120b"
 
     # Qdrant
     qdrant_mode: Literal["memory", "local", "server"] = "memory"
