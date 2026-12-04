@@ -113,3 +113,36 @@ def test_retry_gives_up_when_asked_to_wait_too_long():
 def test_missing_api_key_gives_clear_error(settings):
     with pytest.raises(RuntimeError, match="GEMINI_API_KEY"):
         GeminiClient(settings).embed(["a"], "RETRIEVAL_QUERY")
+
+
+def _generating_client(settings, text, finish_reason):
+    from types import SimpleNamespace as NS
+
+    seen = {}
+
+    def generate_content(**kwargs):
+        seen.update(kwargs)
+        return NS(text=text, candidates=[NS(finish_reason=finish_reason)])
+
+    return GeminiClient(settings, client=NS(models=NS(generate_content=generate_content))), seen
+
+
+def test_generate_sends_grounding_rules_sources_and_question(settings):
+    from google.genai import types
+
+    client, seen = _generating_client(settings, " Fact [1]. ", types.FinishReason.STOP)
+    assert client.generate("Why?", "CONTEXT") == "Fact [1]."
+    assert seen["model"] == settings.gen_model
+    assert seen["contents"] == "SOURCES:\nCONTEXT\n\nQUESTION: Why?"
+    assert seen["config"].temperature == 0 and "ONLY" in seen["config"].system_instruction
+
+
+@pytest.mark.parametrize("text, reason", [("Half an ans", "MAX_TOKENS"), (None, "SAFETY")])
+def test_generate_rejects_incomplete_answers(settings, text, reason):
+    from google.genai import types
+
+    from app.llm import GenerationError
+
+    client, _ = _generating_client(settings, text, types.FinishReason[reason])
+    with pytest.raises(GenerationError):
+        client.generate("Why?", "CONTEXT")

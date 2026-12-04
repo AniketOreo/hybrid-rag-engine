@@ -13,8 +13,10 @@ class FakeLLM:
     A small bias on every dimension keeps vectors non-zero for empty text.
     """
 
-    def __init__(self, dim: int = 768):
+    def __init__(self, dim: int = 768, reply: str = "This is the answer [1]."):
         self.dim = dim
+        self.reply = reply
+        self.generate_calls: list[tuple[str, str]] = []
         self.embed_calls: list[tuple[int, str]] = []
 
     def embed(self, texts: list[str], task_type: str) -> list[list[float]]:
@@ -26,6 +28,10 @@ class FakeLLM:
                 v[zlib.crc32(tok.encode()) % self.dim] += 1.0
             out.append((v / np.linalg.norm(v)).tolist())
         return out
+
+    def generate(self, question: str, context: str) -> str:
+        self.generate_calls.append((question, context))
+        return self.reply
 
 
 class FakeReranker:

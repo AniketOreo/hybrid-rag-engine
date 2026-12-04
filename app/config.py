@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     embed_model: str = "gemini-embedding-001"
     gen_model: str = "gemini-3.5-flash-lite"
     judge_model: str = "gemini-3.5-flash"
+    max_output_tokens: int = 2048   # includes any tokens the model spends thinking
     embed_dim: int = 768
     embed_batch_size: int = 100
 

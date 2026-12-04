@@ -24,3 +24,13 @@ def test_live_embeddings_are_768_dim_unit_vectors(gemini):
     assert all(len(v) == 768 and np.isclose(np.linalg.norm(v), 1.0, atol=1e-4) for v in docs)
     scores = [float(np.dot(query, d)) for d in docs]
     assert scores[0] > scores[1]          # the rate-limit sentence is the better match
+
+
+def test_live_answers_are_cited_and_unanswerable_questions_declined(gemini):
+    from app.prompts import is_dont_know
+
+    context = ('<source id="1" doc="a.md" section="Keys">\n'
+               "Old keys keep working for 24 hours after rotation.\n</source>")
+    answer = gemini.generate("How long do old keys work after rotation?", context)
+    assert "24" in answer and "[1]" in answer
+    assert is_dont_know(gemini.generate("What colour is the logo?", context))

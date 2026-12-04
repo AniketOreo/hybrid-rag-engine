@@ -9,7 +9,7 @@ A FastAPI microservice that answers questions from your own documents with groun
 
 It's built without LangChain, LangGraph, or LlamaIndex.
 
-> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion), Phase 3 (BM25 sparse vectors), Phase 4 (hybrid retrieval with RRF), Phase 5 (FlashRank reranking).
+> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion), Phase 3 (BM25 sparse vectors), Phase 4 (hybrid retrieval with RRF), Phase 5 (FlashRank reranking), Phase 6 (grounded answers with citations).
 
 ## Retrieval
 
@@ -44,6 +44,20 @@ FlashRank pads each batch to its longest passage (433 tokens here, against a med
 Invoke-RestMethod -Method Post http://localhost:8000/search -ContentType "application/json" `
   -Body '{"question": "Which plan includes SSO?", "filters": {"category": "billing"}, "debug": true}'
 ```
+
+## Answers with citations
+
+`POST /query` retrieves the best 5 chunks, numbers them, and asks Gemini to answer using only those sources.
+
+```powershell
+Invoke-RestMethod -Method Post http://localhost:8000/query -ContentType "application/json" `
+  -Body '{"question": "How do I rotate an API key?"}'
+```
+
+- **Citations:** the answer carries markers like `[1]`. Each one is matched to the chunk that was sent and returned with its document, section and a snippet. Markers for sources that were never sent are removed. This shows where a claim is said to come from; whether the source really supports it is measured by the faithfulness score (Phase 9).
+- **"I don't know":** if the sources don't hold the answer, the reply is a fixed sentence and `answerable` is `false`. If nothing is retrieved, Gemini isn't asked to write an answer.
+- **No half answers:** a reply cut off by the token limit, or an empty one, is an error (HTTP 502).
+- **Timings:** `latency_ms` reports every stage. `debug: true` adds the full retrieval trace.
 
 ## Ingestion
 

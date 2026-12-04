@@ -1,4 +1,4 @@
-"""Gemini wrapper. Phase 2 needs embeddings; generation is added in Phase 6."""
+"""Gemini wrapper: embeddings and grounded answer generation."""
 from __future__ import annotations
 
 import logging
@@ -11,6 +11,7 @@ import httpx
 import numpy as np
 
 from app.config import Settings
+from app.prompts import SYSTEM_PROMPT, build_prompt
 
 log = logging.getLogger(__name__)
 T = TypeVar("T")
@@ -20,6 +21,14 @@ RETRYABLE_STATUS = {429, 500, 503}
 
 class Embedder(Protocol):
     def embed(self, texts: list[str], task_type: str) -> list[list[float]]: ...
+
+
+class LLM(Embedder, Protocol):
+    def generate(self, question: str, context: str) -> str: ...
+
+
+class GenerationError(Exception):
+    """Gemini answered, but without a complete, usable text."""
 
 
 def normalize(values) -> list[float]:
@@ -105,3 +114,17 @@ class GeminiClient:
                 raise RuntimeError(f"asked for {len(batch)} embeddings, got {len(resp.embeddings)}")
             vectors.extend(normalize(e.values) for e in resp.embeddings)
         return vectors
+
+    def generate(self, question: str, context: str) -> str:
+        from google.genai import types
+
+        config = types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT, temperature=0,
+            max_output_tokens=self.s.max_output_tokens)
+        resp = with_retry(lambda: self.client.models.generate_content(
+            model=self.s.gen_model, contents=build_prompt(question, context), config=config))
+        text = (resp.text or "").strip()
+        reason = resp.candidates[0].finish_reason if resp.candidates else None
+        if not text or reason == types.FinishReason.MAX_TOKENS:
+            raise GenerationError(f"incomplete answer from {self.s.gen_model} ({reason})")
+        return text

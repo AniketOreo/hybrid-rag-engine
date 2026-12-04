@@ -118,3 +118,27 @@ class SearchRequest(BaseModel):
     @classmethod
     def _known_filters(cls, v):
         return validate_filters(v)
+
+
+class Citation(BaseModel):
+    n: int                 # the [n] marker in the answer
+    chunk_id: str
+    doc_id: str
+    source: str
+    section: str
+    snippet: str
+
+
+class QueryRequest(SearchRequest):
+    """Same inputs as /search; /query also writes an answer."""
+
+
+class QueryResponse(BaseModel):
+    answer: str
+    citations: list[Citation]
+    answerable: bool
+    cache_hit: bool = False          # the semantic cache arrives in Phase 7
+    mode: Mode
+    latency_ms: dict[str, float]     # per stage, plus total
+    notes: list[str] = Field(default_factory=list)
+    trace: RetrievalResult | None = None   # debug only

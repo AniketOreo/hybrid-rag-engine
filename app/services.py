@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from qdrant_client import QdrantClient
 
 from app.config import Settings, get_settings
-from app.llm import Embedder, GeminiClient
+from app.llm import LLM, GeminiClient
 from app.rerank import FlashRankReranker, Reranker
 from app.store import make_client
 
@@ -15,7 +15,7 @@ from app.store import make_client
 class Services:
     settings: Settings
     qdrant: QdrantClient
-    llm: Embedder
+    llm: LLM
     reranker: Reranker | None = None   # None: hybrid_rerank mode is unavailable
 
 
