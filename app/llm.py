@@ -7,7 +7,7 @@ import re
 import time
 from typing import Callable, Protocol, TypeVar
 
-import httpx
+import httpx2
 import numpy as np
 
 from app.config import Settings
@@ -40,7 +40,7 @@ def is_retryable(exc: Exception) -> bool:
 
     if isinstance(exc, errors.APIError):
         return exc.code in RETRYABLE_STATUS
-    return isinstance(exc, httpx.TransportError)
+    return isinstance(exc, httpx2.TransportError)
 
 
 def server_retry_delay(exc: Exception) -> float | None:
@@ -103,7 +103,7 @@ class GeminiClient:
 
         try:
             return with_retry(fn, attempts=self.s.gemini_attempts, max_delay=max_delay)
-        except (errors.APIError, httpx.TransportError) as exc:
+        except (errors.APIError, httpx2.TransportError) as exc:
             log.error("Gemini call failed for good: %s", exc)
             if is_retryable(exc):
                 raise UpstreamBusy("Gemini is busy or unreachable, please try again soon",

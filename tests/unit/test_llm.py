@@ -164,3 +164,36 @@ def test_gemini_errors_become_safe_errors(settings, make_error, expected, retry_
         client.generate("Why?", "CONTEXT")
     assert type(e.value) is expected and e.value.retry_after == retry_after
     assert "secret" not in str(e.value)
+
+
+def test_dropped_connection_counts_as_busy(settings):
+    """Uses the real SDK, whose network errors come from httpx2 and not httpx."""
+    import socket
+    import threading
+
+    from google import genai
+    from google.genai import types
+
+    server = socket.create_server(("127.0.0.1", 0))
+    connections = []
+
+    def hang_up():
+        while True:
+            try:
+                conn, _ = server.accept()
+            except OSError:          # the test closed the server
+                return
+            connections.append(1)
+            conn.recv(65536)
+            conn.close()
+
+    threading.Thread(target=hang_up, daemon=True).start()
+    settings.gemini_attempts = 2
+    client = genai.Client(api_key="test", http_options=types.HttpOptions(
+        base_url=f"http://127.0.0.1:{server.getsockname()[1]}", timeout=5000))
+    try:
+        with pytest.raises(UpstreamBusy):
+            GeminiClient(settings, client=client).generate("Why?", "CONTEXT")
+    finally:
+        server.close()
+    assert len(connections) >= 2     # it was retried
