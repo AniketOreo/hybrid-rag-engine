@@ -16,7 +16,7 @@ from app.sparse import encode_query
 from app.store import dense_search, hybrid_search, sparse_search
 
 
-def _ms(start: float) -> float:
+def elapsed_ms(start: float) -> float:
     return round((perf_counter() - start) * 1000, 1)
 
 
@@ -35,7 +35,7 @@ def retrieve(question: str, mode: Mode = "hybrid", filters: dict | None = None, 
     if query_vector is None:
         t = perf_counter()
         query_vector = services.llm.embed([question], "RETRIEVAL_QUERY")[0]
-        timings["embed_ms"] = _ms(t)
+        timings["embed_ms"] = elapsed_ms(t)
     sparse = encode_query(question)
 
     t = perf_counter()
@@ -46,14 +46,14 @@ def retrieve(question: str, mode: Mode = "hybrid", filters: dict | None = None, 
         candidates = dense_search(qdrant, s, query_vector, flt, s.candidates_k)
     else:
         candidates = hybrid_search(qdrant, s, query_vector, sparse, flt, s.candidates_k)
-    timings["retrieve_ms"] = _ms(t)
+    timings["retrieve_ms"] = elapsed_ms(t)
 
     if mode == "hybrid_rerank":
         # CPU-bound. The API's endpoints are plain `def`, so FastAPI already runs this in a
         # worker thread and the event loop stays free for other requests.
         t = perf_counter()
         final = services.reranker.rerank(question, candidates, s.final_k)
-        timings["rerank_ms"] = _ms(t)
+        timings["rerank_ms"] = elapsed_ms(t)
     else:
         final = candidates[:s.final_k]
 
@@ -62,9 +62,9 @@ def retrieve(question: str, mode: Mode = "hybrid", filters: dict | None = None, 
         t = perf_counter()
         dense_hits = dense_search(qdrant, s, query_vector, flt, s.candidates_k)
         sparse_hits = sparse_search(qdrant, s, sparse, flt, s.candidates_k)
-        timings["debug_ms"] = _ms(t)
+        timings["debug_ms"] = elapsed_ms(t)
 
-    timings["total_ms"] = _ms(started)
+    timings["total_ms"] = elapsed_ms(started)
     return RetrievalResult(question=question, mode=mode, filters=filters, final=final,
                            candidates=candidates, dense_hits=dense_hits,
                            sparse_hits=sparse_hits, timings=timings, notes=notes,

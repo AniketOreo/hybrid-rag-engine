@@ -21,7 +21,7 @@ def make_client(s: Settings) -> QdrantClient:
 
 
 def ensure_collections(client: QdrantClient, s: Settings) -> None:
-    """Create the chunk collection and the one-point index_meta collection if missing."""
+    """Create the chunk, index_meta (one point) and semantic cache collections if missing."""
     if not client.collection_exists(s.collection):
         client.create_collection(
             s.collection,
@@ -40,6 +40,17 @@ def ensure_collections(client: QdrantClient, s: Settings) -> None:
             s.meta_collection,
             vectors_config=models.VectorParams(size=1, distance=models.Distance.DOT),
         )
+    _create_cache(client, s)
+
+
+def _create_cache(client: QdrantClient, s: Settings) -> None:
+    if client.collection_exists(s.cache_collection):
+        return
+    client.create_collection(s.cache_collection, vectors_config=models.VectorParams(
+        size=s.embed_dim, distance=models.Distance.COSINE))
+    if s.qdrant_mode == "server":
+        client.create_payload_index(s.cache_collection, field_name="key",
+                                    field_schema=models.PayloadSchemaType.KEYWORD)
 
 
 def doc_filter(doc_id: str) -> models.Filter:
@@ -112,7 +123,7 @@ def set_meta(client: QdrantClient, s: Settings, **values) -> dict:
 
 
 def bump_corpus_version(client: QdrantClient, s: Settings) -> int:
-    """Every ingest changes the corpus; Phase 7's cache uses this to drop stale answers."""
+    """Every ingest changes the corpus; the semantic cache uses this to drop stale answers."""
     version = int(get_meta(client, s).get("corpus_version", 0)) + 1
     set_meta(client, s, corpus_version=version)
     return version

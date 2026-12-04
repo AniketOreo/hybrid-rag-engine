@@ -1,0 +1,48 @@
+{"split": "tune", "label": "same", "a": "What does ERR_QUOTA_429 mean?", "b": "What is error ERR_QUOTA_429?"}
+{"split": "tune", "label": "same", "a": "How do I rotate an API key?", "b": "How can I rotate my API key?"}
+{"split": "tune", "label": "same", "a": "Which regions can I deploy to?", "b": "What deployment regions are available?"}
+{"split": "tune", "label": "same", "a": "When are invoices issued?", "b": "What day of the month do invoices come out?"}
+{"split": "tune", "label": "same", "a": "How do I install the Python SDK?", "b": "What's the command to install the Python SDK?"}
+{"split": "tune", "label": "same", "a": "How do I verify a webhook signature?", "b": "How can I check that a webhook signature is valid?"}
+{"split": "tune", "label": "same", "a": "How many requests per minute does the Team plan allow?", "b": "What's the Team plan's rate limit per minute?"}
+{"split": "tune", "label": "same", "a": "Can I change my plan later?", "b": "Is it possible to switch plans afterwards?"}
+{"split": "tune", "label": "same", "a": "What is an idempotency key?", "b": "Explain idempotency keys"}
+{"split": "tune", "label": "same", "a": "How do I create a project?", "b": "how to create a project"}
+{"split": "tune", "label": "same", "a": "How do I create an API key?", "b": "Where do I make a new API key?"}
+{"split": "tune", "label": "same", "a": "What happens if a region goes down?", "b": "What happens during a regional outage?"}
+{"split": "check", "label": "same", "a": "What does ERR_CONCURRENCY_429 mean?", "b": "Explain the ERR_CONCURRENCY_429 error"}
+{"split": "check", "label": "same", "a": "Which plan has single sign-on?", "b": "What plan do I need for SSO?"}
+{"split": "check", "label": "same", "a": "How long does an old API key work after rotation?", "b": "After rotating a key, how long is the old one valid?"}
+{"split": "check", "label": "same", "a": "How do I raise my rate limit?", "b": "How can I increase my rate limit?"}
+{"split": "check", "label": "same", "a": "Does the Python SDK retry automatically?", "b": "Are retries built into the Python SDK?"}
+{"split": "check", "label": "same", "a": "How do I pin an API version?", "b": "How can I pin a specific API version?"}
+{"split": "check", "label": "same", "a": "How often are failed webhooks retried?", "b": "What is the retry schedule for failed webhooks?"}
+{"split": "check", "label": "same", "a": "How much does the Team plan cost?", "b": "What is the price of the Team plan?"}
+{"split": "check", "label": "same", "a": "What API key scopes are there?", "b": "List the available API key scopes"}
+{"split": "check", "label": "same", "a": "Where should I store my API key?", "b": "What's a safe place to keep my API key?"}
+{"split": "check", "label": "same", "a": "How do I keep data in the EU?", "b": "How can I make sure my data stays in the EU?"}
+{"split": "check", "label": "same", "a": "How do I contact support?", "b": "how can i contact support"}
+{"split": "tune", "label": "different", "a": "What does ERR_QUOTA_429 mean?", "b": "What does ERR_CONCURRENCY_429 mean?"}
+{"split": "tune", "label": "different", "a": "What does ERR_AUTH_401 mean?", "b": "What does ERR_SCOPE_403 mean?"}
+{"split": "tune", "label": "different", "a": "How many requests per minute does the Team plan allow?", "b": "How many requests per minute does the Free plan allow?"}
+{"split": "tune", "label": "different", "a": "What changed in v2.3?", "b": "What changed in v2.4?"}
+{"split": "tune", "label": "different", "a": "What is the default quota?", "b": "How do I raise my quota?"}
+{"split": "tune", "label": "different", "a": "How do I create an API key?", "b": "How do I delete an API key?"}
+{"split": "tune", "label": "different", "a": "Should I retry ERR_INTERNAL_500?", "b": "Should I retry ERR_BAD_REQUEST_400?"}
+{"split": "tune", "label": "different", "a": "How do I upgrade my plan?", "b": "How do I downgrade my plan?"}
+{"split": "tune", "label": "different", "a": "How do I create a webhook?", "b": "How do I verify a webhook?"}
+{"split": "tune", "label": "different", "a": "What is the default grace period for key rotation?", "b": "What is the maximum grace period for key rotation?"}
+{"split": "tune", "label": "different", "a": "Which errors should I retry?", "b": "Which errors should I never retry?"}
+{"split": "tune", "label": "different", "a": "Is SSO included in the Team plan?", "b": "Is SSO included in the Enterprise plan?"}
+{"split": "check", "label": "different", "a": "What does ERR_NOT_FOUND_404 mean?", "b": "What does ERR_CONFLICT_409 mean?"}
+{"split": "check", "label": "different", "a": "How much does the Team plan cost?", "b": "How much does the Enterprise plan cost?"}
+{"split": "check", "label": "different", "a": "What was released in v2.1?", "b": "What was released in v2.2?"}
+{"split": "check", "label": "different", "a": "What is a live API key?", "b": "What is a test API key?"}
+{"split": "check", "label": "different", "a": "How do I enable failover?", "b": "How do I disable failover?"}
+{"split": "check", "label": "different", "a": "What happens after 3 failed webhook deliveries?", "b": "What happens after 7 failed webhook deliveries?"}
+{"split": "check", "label": "different", "a": "How do I use the sync Python client?", "b": "How do I use the async Python client?"}
+{"split": "check", "label": "different", "a": "What is the minimum retry delay?", "b": "What is the maximum retry delay?"}
+{"split": "check", "label": "different", "a": "Can I deploy to a region in Europe?", "b": "Can I deploy to a region in Asia?"}
+{"split": "check", "label": "different", "a": "How do I add a member to a workspace?", "b": "How do I remove a member from a workspace?"}
+{"split": "check", "label": "different", "a": "How do overages work on the Free plan?", "b": "How do overages work on the Team plan?"}
+{"split": "check", "label": "different", "a": "When are invoices issued?", "b": "How do I pay an invoice?"}

@@ -65,7 +65,7 @@ def create_app(services: Services | None = None) -> FastAPI:
         """Answer a question from the ingested documents, with citations."""
         with api_errors("query"):
             return answer(body.question, body.mode, body.filters, services=svc(request),
-                          debug=body.debug)
+                          debug=body.debug, use_cache=body.use_cache)
 
     @app.post("/search", response_model=RetrievalResult)
     def search(body: SearchRequest, request: Request):

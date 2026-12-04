@@ -58,6 +58,13 @@ def test_answer_without_citations_is_flagged(api, services):
     assert body["citations"] == [] and any("unverified" in n for n in body["notes"])
 
 
+def test_missing_citations_are_asked_for_once_more(api, services, monkeypatch):
+    replies = iter(["No citation.", "Cited [1]."])
+    monkeypatch.setattr(services.llm, "generate", lambda question, context: next(replies))
+    body = api.post("/query", json={"question": QUESTION}).json()
+    assert body["answer"] == "Cited [1]." and len(body["citations"]) == 1
+
+
 def test_generation_failure_is_502(api, services, monkeypatch):
     def fail(question, context):
         raise GenerationError("cut off")

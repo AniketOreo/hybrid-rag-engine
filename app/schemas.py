@@ -130,14 +130,15 @@ class Citation(BaseModel):
 
 
 class QueryRequest(SearchRequest):
-    """Same inputs as /search; /query also writes an answer."""
+    """Same inputs as /search, plus use_cache. debug also skips the cache."""
+    use_cache: bool = True
 
 
 class QueryResponse(BaseModel):
     answer: str
     citations: list[Citation]
     answerable: bool
-    cache_hit: bool = False          # the semantic cache arrives in Phase 7
+    cache_hit: bool = False
     mode: Mode
     latency_ms: dict[str, float]     # per stage, plus total
     notes: list[str] = Field(default_factory=list)

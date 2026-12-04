@@ -9,7 +9,7 @@ A FastAPI microservice that answers questions from your own documents with groun
 
 It's built without LangChain, LangGraph, or LlamaIndex.
 
-> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion), Phase 3 (BM25 sparse vectors), Phase 4 (hybrid retrieval with RRF), Phase 5 (FlashRank reranking), Phase 6 (grounded answers with citations).
+> **Status:** work in progress. Done: Phase 0 (setup), Phase 1 (dataset), Phase 2 (chunking and ingestion), Phase 3 (BM25 sparse vectors), Phase 4 (hybrid retrieval with RRF), Phase 5 (FlashRank reranking), Phase 6 (grounded answers with citations), Phase 7 (semantic cache).
 
 ## Retrieval
 
@@ -56,8 +56,30 @@ Invoke-RestMethod -Method Post http://localhost:8000/query -ContentType "applica
 
 - **Citations:** the answer carries markers like `[1]`. Each one is matched to the chunk that was sent and returned with its document, section and a snippet. Markers for sources that were never sent are removed. This shows where a claim is said to come from; whether the source really supports it is measured by the faithfulness score (Phase 9).
 - **"I don't know":** if the sources don't hold the answer, the reply is a fixed sentence and `answerable` is `false`. If nothing is retrieved, Gemini isn't asked to write an answer.
+- **Missing citations:** Gemini occasionally forgets them, so an uncited answer is requested once more. If it is still uncited, the response says so in `notes`.
 - **No half answers:** a reply cut off by the token limit, or an empty one, is an error (HTTP 502).
 - **Timings:** `latency_ms` reports every stage. `debug: true` adds the full retrieval trace.
+
+## Semantic cache
+
+Writing the answer is the slowest step. The cache (`app/cache.py`) stores each question's embedding with its answer in Qdrant and reuses the answer when a new question means the same. It reuses the embedding already made for retrieval, so a lookup adds about 1 ms and no Gemini call. In a trial run, a repeat took about 0.4-0.7 s (nearly all of it embedding the question) instead of 2-5 s.
+
+A wrong hit is worse than a miss, so a hit needs all three:
+
+1. **Same key:** filters, mode, document version, models, prompt and retrieval settings. Every ingest changes the document version and empties the cache. Entries expire after 7 days.
+2. **Similarity of at least 0.95.**
+3. **Same specifics:** identifiers (`ERR_QUOTA_429`), numbers (`v2.3`) and contrast words (default/maximum, enable/disable, not) must match.
+
+**Why similarity alone isn't enough:** "What is the *default* grace period for key rotation?" and "What is the *maximum* grace period...?" score 0.966 but have different answers. Measured on 48 hand-written question pairs at 0.95:
+
+| | Paraphrases reused | Wrong answers reused |
+|---|---|---|
+| Similarity alone | 9 of 24 | 2 of 24 |
+| Similarity + specifics | 9 of 24 | 0 of 24 |
+
+Half the pairs were used to design the rules and half only to check them; each half had one wrong reuse without the specifics rule. This is a small set, so it shows the rule helps, not that wrong hits can't happen. The strict threshold also means many paraphrases are answered afresh. Re-run it with `python scripts/calibrate_cache.py`.
+
+"I don't know" and uncited answers are never cached. Send `"use_cache": false` to bypass the cache (the Phase 9 evaluation will); `debug: true` bypasses it too.
 
 ## Ingestion
 

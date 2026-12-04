@@ -29,7 +29,8 @@ class Settings(BaseSettings):
     candidates_k: int = 25
     final_k: int = 5
     rrf_k: int = 60
-    cache_threshold: float = 0.95
+    cache_threshold: float = 0.95    # checked with scripts/calibrate_cache.py
+    cache_ttl_days: float = 7
     reranker_model: str = "ms-marco-MiniLM-L-12-v2"
     reranker_cache_dir: str = "models"
     reranker_max_length: int = 512   # tokens per (question, passage) pair before truncation

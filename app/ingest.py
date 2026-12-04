@@ -12,6 +12,7 @@ from pathlib import Path
 
 from qdrant_client import QdrantClient
 
+from app import cache
 from app.chunking import chunk_document
 from app.config import Settings, get_settings
 from app.frontmatter import parse_front_matter
@@ -97,7 +98,8 @@ def ingest_documents(docs: list[Document], *, qdrant: QdrantClient, embedder: Em
         n = refresh_sparse(qdrant, settings, avgdl, skip={c.chunk_id for c in chunks})
         log.info("average chunk length moved to %.1f; re-encoded %d other chunks", avgdl, n)
     set_meta(qdrant, settings, avgdl=avgdl)
-    version = bump_corpus_version(qdrant, settings)
+    version = bump_corpus_version(qdrant, settings)   # cached answers no longer match...
+    cache.clear(qdrant, settings)                     # ...so free their space
     log.info("ingested %d documents as %d chunks, %d newly embedded (corpus_version %d)",
              len(docs), len(chunks), len(todo), version)
     return IngestResponse(documents=len(docs), chunks=len(chunks), embedded=len(todo),

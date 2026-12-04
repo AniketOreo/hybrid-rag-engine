@@ -10,7 +10,8 @@ DONT_KNOW = "I don't know based on the provided documents."
 
 SYSTEM_PROMPT = f"""You answer questions using ONLY the numbered sources provided.
 Rules:
-1. End every factual sentence with the number(s) of the source(s) it came from, like [2] or [1][3].
+1. End every factual sentence and list item with the number(s) of the source(s) it came from, like
+   [2] or [1][3]. This includes one-sentence answers: an answer without a source number is invalid.
 2. If the sources do not contain the answer, reply exactly:
    {DONT_KNOW}
 3. Do not use outside knowledge. Never invent error codes, numbers or settings.
