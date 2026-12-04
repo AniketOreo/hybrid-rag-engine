@@ -1,6 +1,7 @@
 # Only what the service needs goes into the image, so .env can never end up in it
 *
 !requirements.txt
+!constraints.txt
 !app
 !data/kb
 **/__pycache__
