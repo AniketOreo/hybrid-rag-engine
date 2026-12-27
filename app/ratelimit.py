@@ -38,10 +38,12 @@ class RateLimiter:
 
 
 class DailyLimit:
-    """Caps how many answers Gemini writes per day (UTC). 0 means no limit."""
+    """Caps how many times something happens per day (UTC), e.g. answers. 0 means no limit."""
 
-    def __init__(self, per_day: int, today: Callable[[], date] = lambda: datetime.now(UTC).date()):
+    def __init__(self, per_day: int, today: Callable[[], date] = lambda: datetime.now(UTC).date(),
+                 message: str = "today's live answers are used up, please try again tomorrow"):
         self.per_day = per_day
+        self.message = message
         self.today = today
         self.day, self.used = today(), 0
         self.lock = threading.Lock()
@@ -53,5 +55,5 @@ class DailyLimit:
             if self.today() != self.day:
                 self.day, self.used = self.today(), 0
             if self.used >= self.per_day:
-                raise DailyLimitReached("today's live answers are used up, please try again tomorrow")
+                raise DailyLimitReached(self.message)
             self.used += 1

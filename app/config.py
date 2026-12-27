@@ -56,6 +56,16 @@ class Settings(BaseSettings):
     client_ip_header: str = ""        # set by the host's proxy, e.g. CF-Connecting-IP
     daily_answers: int = 0            # answers Gemini may write per day; 0 means no limit
 
+    # Temporary workspaces (POST /workspaces): visitors try the engine on their own documents
+    workspaces_enabled: bool = False
+    workspace_ttl_minutes: float = 60
+    workspace_max_active: int = 20     # workspaces that exist at the same time
+    workspace_max_files: int = 5
+    workspace_max_bytes: int = 100_000  # all files together, UTF-8
+    workspace_max_chunks: int = 150    # each chunk is embedded, so this caps the Gemini cost
+    workspaces_per_day: int = 50       # 0 means no limit
+    workspace_uploads_per_minute: int = 2   # per client IP
+
     # A file from scripts/build_index.py, loaded at startup when the index is empty
     load_index: str = ""
 

@@ -4,7 +4,7 @@
 
 A FastAPI service that answers questions from your own documents, with a citation for every claim, plus an evaluation harness that measures how well it does. Built from scratch in Python with Gemini and Qdrant, without LangChain, LangGraph or LlamaIndex.
 
-**[Try the live demo](https://hybrid-rag-engine-htyt.onrender.com)** (the free server may need a minute to wake up)
+**[Try the live demo](https://hybrid-rag-engine-htyt.onrender.com)** (the free server may need a minute to wake up). It answers from the docs of Orbitly, a made-up API company, and **Try it on your own documents** lets you paste or upload your own and ask them instead.
 
 ![The demo website: an answer with its source, a 3D map of the documents, and the rankings that found it](docs/images/demo.png)
 
@@ -91,6 +91,21 @@ python -m eval.run_eval --retrieval-only   # fast: no answers, no judge
 
 Every reply is saved in `.eval_cache/`, so an interrupted run continues and a re-run makes no API calls.
 
+## Use it in your own system
+
+The engine is an HTTP service, so any app, LLM or agent can call it. [examples/](examples/README.md) has a short, standard-library-only script for each way:
+
+| Pattern | Endpoint | Example |
+|---|---|---|
+| Your app shows a finished, cited answer | `POST /query` | [ask.py](examples/ask.py) |
+| Your own LLM writes the answer from the evidence | `POST /search` | [search_then_your_llm.py](examples/search_then_your_llm.py) |
+| An agent calls the search as a tool | `POST /search` | [agent_tool.py](examples/agent_tool.py) |
+| Your docs folder or repository stays in sync | `POST /ingest` | [sync_docs.py](examples/sync_docs.py), [GitHub Action](examples/sync-docs.yml) |
+
+Front matter is optional for `sync_docs.py`, and only changed sections are embedded again. To measure retrieval on your own documents, the evaluation takes them too: `python -m eval.run_eval --kb my_docs --questions my_exam.jsonl --unanswerable my_traps.jsonl`.
+
+**Your own documents on the live site.** A visitor pastes text or adds up to 5 Markdown or text files (100 KB). They go into a temporary workspace: three Qdrant collections of its own, so it has its own keyword statistics and cache and can't see, or be seen by, anything else. It runs through the same chunking, search and answer code as the main library, and is deleted after an hour. Uploads have their own rate limit and a daily cap, because each section costs one embedding.
+
 ## Put the demo online
 
 `render.yaml` sets everything up on [Render](https://render.com)'s free plan:
@@ -100,7 +115,7 @@ Every reply is saved in `.eval_cache/`, so an interrupted run continues and a re
 
 From then on, every push to `main` that passes CI is deployed. The free server sleeps after 15 idle minutes and takes about a minute to wake up. Reranking is off there because it needs more processor than the plan has.
 
-The public site is protected: loading documents needs the admin key, each visitor gets about 10 questions a minute, Gemini writes at most 300 answers a day, and the example questions have saved answers for when Gemini can't reply. After changing the documents, run `python scripts/build_index.py` and `python scripts/build_examples.py`.
+The public site is protected: loading documents needs the admin key, each visitor gets about 10 questions a minute, Gemini writes at most 300 answers a day, and the example questions have saved answers for when Gemini can't reply. Workspaces are capped at 2 uploads a minute per visitor, 50 a day, 20 at once and 150 sections each. After changing the documents, run `python scripts/build_index.py` and `python scripts/build_examples.py`.
 
 ## Design decisions
 
@@ -124,13 +139,14 @@ pytest -m slow    # real FlashRank model
 pytest -m live    # real Gemini and Groq APIs
 ```
 
-The tests cover 96% of the code. To check that they catch bugs, 28 key lines were broken on purpose, one at a time, and the tests failed every time. GitHub Actions runs them on every push, repeats the integration tests against a real Qdrant server, and starts the Docker setup.
+The tests cover 97% of the code. To check that they catch bugs, 28 key lines were broken on purpose, one at a time, and the tests failed every time. GitHub Actions runs them on every push, repeats the integration tests against a real Qdrant server, and starts the Docker setup.
 
 ## Limitations
 
 - The evaluation is small: 10 documents and 15 questions, so small differences are noise.
 - The judge was only checked against wrong numbers, not other kinds of mistake.
-- One shared knowledge base and one admin key: no user accounts or separate customers.
+- One main knowledge base and one admin key. Workspaces keep visitors apart, but they are temporary and have no accounts; a real multi-customer setup would add an API key per customer.
+- Workspaces live in Qdrant only, so on the free server (Qdrant in memory) a restart deletes them early.
 - The rate limit counts in memory, so it covers one server process.
 - On a Qdrant server, equally scored chunks can occasionally come back in a different order. The evaluation uses embedded Qdrant, where results repeat exactly.
 - Gemini's free tier is sometimes slow or overloaded, and answers wait for it.
@@ -139,6 +155,7 @@ The tests cover 96% of the code. To check that they catch bugs, 28 key lines wer
 
 ```
 app/        the service, and the website in app/static
+examples/   calling the engine from your app, your LLM, an agent or CI
 eval/       evaluation harness
 data/       sample documents, exam questions, cache test pairs
 index/      the sample documents, already chunked and embedded

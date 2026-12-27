@@ -112,6 +112,38 @@ summary:hover { color: var(--action); }
 summary .cite { margin: 0; flex: none; }
 .passage { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9375rem; padding: 0 0 16px; max-height: 340px; overflow-y: auto; }
 
+/* Your own documents */
+.own-open { margin-top: 22px; border: 0; background: none; padding: 6px 0; color: var(--on-band); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+.own-open:hover { text-decoration-thickness: 2px; }
+.ws-bar { margin: -12px 0 24px; padding: 12px 14px; border: 1px solid var(--band-line); border-radius: var(--radius); background: #173f49; font-size: .9375rem; }
+.ws-bar ul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0 10px; color: var(--on-band-quiet); }
+.ws-bar li::before { content: ""; display: inline-block; width: 7px; height: 9px; margin-right: 7px; border: 1.5px solid currentColor; border-radius: 1px; }
+.ws-bar div { display: flex; flex-wrap: wrap; gap: 8px; }
+.ws-bar button { border: 1px solid var(--on-band-quiet); border-radius: 4px; background: none; color: var(--on-band); padding: 6px 12px; font-size: .9375rem; }
+.ws-bar button:hover { background: #22505b; }
+.own { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 32px 64px; margin-top: 32px; padding: 32px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.own h2 { margin-bottom: 10px; }
+.own p + p, .own ul + p { margin-top: 12px; }
+.own-facts { margin-top: 16px; display: grid; gap: 6px; }
+.own-facts li { padding-left: 18px; position: relative; }
+.own-facts li::before { content: ""; position: absolute; left: 2px; top: .6em; width: 7px; height: 7px; border-radius: 50%; background: var(--combined); }
+#own-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; min-width: 0; }
+#own-form label { font-weight: 600; margin-top: 6px; }
+#own-form textarea { box-sizing: border-box; width: 100%; resize: vertical; min-height: 160px; padding: 10px 12px; border: 1px solid #9fb0b2; border-radius: var(--radius); background: var(--surface); font: .9375rem/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; }
+#own-form input[type=file] { padding: 8px 0; max-width: 100%; }
+#own-form input[type=file]::file-selector-button { margin-right: 12px; border: 1px solid var(--action); color: var(--action); background: none; border-radius: var(--radius); padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.own-list { display: grid; gap: 2px; font-size: .9375rem; }
+.own-list li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+.own-list li span { overflow-wrap: anywhere; }
+.own-list li small { white-space: nowrap; }
+.own-list li.bad small { color: #a52016; font-weight: 600; }
+#own-status { margin: 4px 0 0; min-height: 1.5em; }
+.own-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.own-actions .plain { margin-top: 0; }
+.primary { border: 0; border-radius: var(--radius); background: var(--action); color: #fff; font-weight: 700; padding: 10px 22px; }
+.primary:hover { background: #084757; }
+.primary:disabled { background: #6c868c; cursor: progress; }
+
 /* How it found the sources */
 .work { border-top: 1px solid var(--line); padding-block: 48px 96px; transition: opacity .2s; }
 .work.stale { opacity: .45; }
@@ -198,7 +230,7 @@ small.good::before { content: ""; display: inline-block; width: 9px; height: 4px
   .band { grid-template-columns: minmax(0, 1fr); padding-inline: 24px; }
   .band-text { padding: 36px 0 8px; }
   .map { min-height: 280px; margin-inline: -24px; }
-  .result, .about, .chart { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .result, .about, .chart, .own { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .merge { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .lines { display: none; }
   .combined { order: -1; }
@@ -214,6 +246,7 @@ small.good::before { content: ""; display: inline-block; width: 9px; height: 4px
   h1 { font-size: 1.75rem; }
   .page { padding-block: 32px 64px; }
   .examples { display: block; }
+  .own { padding: 20px 16px; gap: 20px; }
   .modes legend { float: none; width: 100%; }
   .modes span { padding: 9px 10px; }
   .field button { padding: 0 18px; }

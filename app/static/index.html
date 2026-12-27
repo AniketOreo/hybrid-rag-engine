@@ -27,8 +27,9 @@
 <div data-page="ask">
   <section class="band">
     <div class="band-text">
-      <h1>Ask the Orbitly docs</h1>
-      <p>Orbitly is a made-up API company. Its 10 help pages are the only thing this engine may answer from, and every claim shows its source.</p>
+      <h1 id="ask-title">Ask the Orbitly docs</h1>
+      <p id="ask-intro">Orbitly is a made-up API company. Its 10 help pages are the only thing this engine may answer from, and every claim shows its source.</p>
+      <div class="ws-bar" id="ws-bar" hidden></div>
       <form id="ask-form">
         <div class="field">
           <label class="sr" for="question">Your question</label>
@@ -42,6 +43,7 @@
           <label><input type="radio" name="mode" value="hybrid_rerank"><span>Both, then rerank</span></label>
         </fieldset>
       </form>
+      <button type="button" class="own-open" id="own-open" aria-controls="own" aria-expanded="false" hidden>Try it on your own documents</button>
     </div>
     <div class="map">
       <canvas id="map" role="img" aria-label="3D map of every section in the docs. Sections about similar things sit close together."></canvas>
@@ -51,6 +53,26 @@
   </section>
 
   <div class="wrap">
+    <section class="own" id="own" aria-labelledby="own-title" hidden>
+      <div>
+        <h2 id="own-title">Try it on your own documents</h2>
+        <p>Paste some text or add Markdown and text files, for example a few pages of a company’s public help centre. They are cut at their headings and searched the same way as the Orbitly docs.</p>
+        <ul class="own-facts" id="own-facts"></ul>
+        <p class="quiet">This is a public demo, so please don’t add anything private.</p>
+      </div>
+      <form id="own-form" novalidate>
+        <label for="own-text">Paste text</label>
+        <textarea id="own-text" rows="9" spellcheck="false" placeholder="# Refund policy&#10;&#10;## Who can get a refund&#10;Customers can ask for a refund within 30 days…"></textarea>
+        <label for="own-files">Or add files</label>
+        <input type="file" id="own-files" multiple accept=".md,.markdown,.txt,text/markdown,text/plain">
+        <ul class="own-list" id="own-list"></ul>
+        <p class="status" id="own-status" aria-live="polite"></p>
+        <div class="own-actions">
+          <button type="submit" class="primary" id="own-build">Build my workspace</button>
+          <button type="button" class="plain" id="own-cancel">Cancel</button>
+        </div>
+      </form>
+    </section>
     <div class="examples" id="examples" hidden><h2>Try one of these</h2><ul></ul></div>
     <section class="result" id="result" hidden>
       <div class="answer" aria-live="polite" id="answer"></div>

@@ -50,3 +50,8 @@ class NotConfigured(AppError, RuntimeError):
 
 class DailyLimitReached(AppError):
     status = 503
+
+
+class Busy(AppError):
+    """The server is at a limit that frees up by itself, e.g. too many workspaces at once."""
+    status = 503

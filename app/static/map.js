@@ -19,16 +19,7 @@ export class LibraryMap {
     sun.position.set(2, 3, 4);
     this.scene.add(sun);
 
-    const ball = new SphereGeometry(0.026, 20, 14);
-    this.dots = points.map((p) => {
-      const dot = new Mesh(ball, new MeshStandardMaterial({ color: COLORS.idle, roughness: 0.55 }));
-      dot.position.set(...p.xyz);
-      dot.userData = { ...p, state: "idle" };
-      this.world.add(dot);
-      return dot;
-    });
-    this.byId = new Map(this.dots.map((d) => [d.userData.chunk_id, d]));
-    this.joinDocuments();
+    this.load(points);
 
     this.turn = { x: 0.35, y: -0.5 };          // where the map is heading
     this.world.rotation.set(0.35, -0.5, 0);
@@ -47,6 +38,22 @@ export class LibraryMap {
     canvas.addEventListener("pointerleave", () => this.point(null));
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
     this.resize();
+  }
+
+  load(points) {                               // a new library: the main docs or a visitor's own
+    this.world.clear();
+    const ball = new SphereGeometry(0.026, 20, 14);
+    this.dots = points.map((p) => {
+      const dot = new Mesh(ball, new MeshStandardMaterial({ color: COLORS.idle, roughness: 0.55 }));
+      dot.position.set(...p.xyz);
+      dot.userData = { ...p, state: "idle" };
+      this.world.add(dot);
+      return dot;
+    });
+    this.byId = new Map(this.dots.map((d) => [d.userData.chunk_id, d]));
+    this.pointed = null;
+    this.joinDocuments();
+    this.wake?.();
   }
 
   joinDocuments() {                            // faint lines from a page's centre to its sections

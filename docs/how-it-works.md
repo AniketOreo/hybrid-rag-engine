@@ -106,7 +106,11 @@ Start it with `uvicorn app.main:app` and open `http://localhost:8000/docs` for i
 | `POST /query` | Ask a question, get a cited answer (`mode`, `filters`, `use_cache`, `debug`) |
 | `POST /search` | Retrieval only |
 | `POST /ingest` | Load or replace documents (needs `X-Admin-Key` when `ADMIN_KEY` is set) |
-| `GET /health` | Index size, document version, model names |
+| `POST /workspaces` | Upload a few files into a temporary workspace of your own (`WORKSPACES_ENABLED`) |
+| `GET`, `DELETE /workspaces/{id}` | What a workspace holds and when it expires; delete it now |
+| `GET /health` | Index size, document version, model names, workspace limits |
+
+`/query`, `/search` and `/map` take an optional `workspace` to search one instead of the main library.
 
 | Status | Meaning |
 |--------|---------|
@@ -132,6 +136,7 @@ Plain HTML, CSS and JavaScript in `app/static`, served by the API itself, so the
 - **Evaluation** shows `reports/latest.json` (`GET /eval/latest`). **Live stats** shows `GET /stats`: counts and timings since the server started.
 - **No Gemini at startup:** `LOAD_INDEX` fills an empty index from `index/points.jsonl`.
 - **When Gemini can't answer** and `PUBLIC_DEMO=true`, an example question gets its saved answer from `demo/examples.json`, marked with its date. Other questions get an honest error.
+- **Your own documents** (`own.js`): files are read in the browser and sent as JSON, so the server needs no upload library. The body is read in pieces and refused as soon as it passes the limit. The server turns each file into a document (title from front matter, the first `# ` heading or a short first line), checks the section count before embedding anything, then ingests it into collections named `<collection>__ws_<id>_chunks`, `_meta` and `_cache`. Swapping in those three names is the whole isolation: ingest, BM25 statistics, search, the cache and the answer prompt run unchanged. The expiry time lives in the workspace's own meta point, and expired workspaces are deleted whenever a new one is made or an old one is opened, so nothing runs in the background. Saved answers are never used for a workspace.
 - **Visitor addresses:** behind a proxy, `CLIENT_IP_HEADER` names the header to use for the rate limit. It must be one the proxy always overwrites, or visitors could dodge the limit.
 
 ## Dataset

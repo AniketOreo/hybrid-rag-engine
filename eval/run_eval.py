@@ -2,6 +2,7 @@
 
     python -m eval.run_eval                       # all three modes, with answers and judge
     python -m eval.run_eval --retrieval-only      # fast: no answers, no judge
+    python -m eval.run_eval --kb my_docs --questions my_exam.jsonl --unanswerable none.jsonl
 
 Uses its own in-memory index, so the live index is never touched, and runs the same retrieve()
 and answer() as the API, with the semantic cache off.
@@ -116,6 +117,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repeats", type=int, default=3, help="timed searches per question")
     parser.add_argument("--retrieval-only", action="store_true")
     parser.add_argument("--reports", type=Path, default=Path("reports"))
+    parser.add_argument("--kb", type=Path, default=KB, help="folder of .md files with front matter")
+    parser.add_argument("--questions", type=Path, default=QUESTIONS, help="the exam, one JSON per line")
+    parser.add_argument("--unanswerable", type=Path, default=UNANSWERABLE,
+                        help="questions the documents can't answer, one JSON per line")
     args = parser.parse_args(argv)
     modes = args.modes.split(",")
     if unknown := set(modes) - set(MODES):
@@ -127,8 +132,9 @@ def main(argv: list[str] | None = None) -> int:
     services = build_services(settings, load_reranker="hybrid_rerank" in modes)
     services.llm = llm = CachedLLM(GeminiClient(settings), Path(".eval_cache"))
     try:
-        ingest_documents(load_folder(KB), qdrant=services.qdrant, embedder=llm, settings=settings)
-        rows = evaluate(services, load_jsonl(QUESTIONS), load_jsonl(UNANSWERABLE), modes,
+        ingest_documents(load_folder(args.kb), qdrant=services.qdrant, embedder=llm,
+                         settings=settings)
+        rows = evaluate(services, load_jsonl(args.questions), load_jsonl(args.unanswerable), modes,
                         args.repeats, generate=not args.retrieval_only)
         try:
             judge_rows(llm, rows)

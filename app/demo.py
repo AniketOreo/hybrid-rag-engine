@@ -74,9 +74,13 @@ def stats(request: Request):
 
 
 @router.get("/map")
-def library_map(request: Request) -> list[dict]:
-    """Every chunk as a point in 3D. Chunks with similar meaning end up close together."""
+def library_map(request: Request, workspace: str | None = None) -> list[dict]:
+    """Every chunk as a point in 3D. Chunks with similar meaning end up close together.
+    With ?workspace=..., the chunks of that temporary workspace instead."""
     state = request.app.state
+    if workspace is not None:       # small, and gone within the hour: not worth keeping
+        s = state.workspaces.services_for(workspace)
+        return build_map(s.qdrant, s.settings)
     s = state.services
     version = get_meta(s.qdrant, s.settings).get("corpus_version")
     if state.map[0] != version:

@@ -16,5 +16,6 @@ services:
       - {key: PUBLIC_DEMO, value: "true"}
       - {key: RERANKER_ENABLED, value: "false"}     # takes over 15 seconds on 0.1 CPU
       - {key: DAILY_ANSWERS, value: "300"}
+      - {key: WORKSPACES_ENABLED, value: "true"}      # "Try it on your own documents"
       - {key: RATE_LIMIT_PER_MINUTE, value: "20"}     # the website makes 2 requests per question
       - {key: CLIENT_IP_HEADER, value: CF-Connecting-IP}

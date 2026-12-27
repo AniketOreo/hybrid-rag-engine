@@ -1,0 +1,26 @@
+# A GitHub Actions workflow for YOUR docs repository (copy it to .github/workflows/ there).
+# Whenever the docs change on main, it sends them to your running engine, which re-embeds only
+# the sections that changed. Add two repository secrets: RAG_URL and RAG_ADMIN_KEY.
+name: sync docs to the RAG engine
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**"]
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Fetch the sync script (standard library only)
+        run: |
+          curl -sSfLO https://raw.githubusercontent.com/AniketOreo/hybrid-rag-engine/main/examples/ask.py
+          curl -sSfLO https://raw.githubusercontent.com/AniketOreo/hybrid-rag-engine/main/examples/sync_docs.py
+      - name: Send the docs
+        run: python sync_docs.py docs --url "${{ secrets.RAG_URL }}"
+        env:
+          ADMIN_KEY: ${{ secrets.RAG_ADMIN_KEY }}

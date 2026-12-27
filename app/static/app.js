@@ -1,5 +1,6 @@
 import { $ } from "./dom.js";
 import { startAsk } from "./ask.js";
+import { startOwn } from "./own.js";
 import { showEvaluation } from "./evaluation.js";
 import { showStats } from "./stats.js";
 
@@ -28,3 +29,4 @@ function route(first) {
 addEventListener("hashchange", () => route(false));
 route(true);
 startAsk();
+startOwn();

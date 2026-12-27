@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from app.filters import FilterValue, validate_filters
 
 DOC_ID_PATTERN = r"^[a-z0-9][a-z0-9_-]{0,63}$"
+WORKSPACE_PATTERN = r"^[0-9a-f]{16}$"
 BREADCRUMB_SEP = " › "
 
 Mode = Literal["dense", "hybrid", "hybrid_rerank"]
@@ -106,6 +107,8 @@ class SearchRequest(BaseModel):
     mode: Mode = "hybrid"
     filters: dict[str, FilterValue] | None = None
     debug: bool = False
+    workspace: str | None = Field(default=None, pattern=WORKSPACE_PATTERN,
+                                  description="Search a temporary workspace instead of the main library")
 
     @field_validator("question")
     @classmethod
@@ -144,3 +147,26 @@ class QueryResponse(BaseModel):
     notes: list[str] = Field(default_factory=list)
     trace: RetrievalResult | None = None   # debug only
     saved_at: str | None = None      # set when this is a stored example, not a live answer
+
+
+class UploadedFile(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    text: str = Field(max_length=1_000_000)   # the real limit is WORKSPACE_MAX_BYTES, checked later
+
+
+class WorkspaceRequest(BaseModel):
+    files: list[UploadedFile] = Field(min_length=1, max_length=50)
+
+
+class WorkspaceDocument(BaseModel):
+    doc_id: str
+    title: str
+    source: str
+    chunks: int
+
+
+class WorkspaceInfo(BaseModel):
+    workspace_id: str
+    expires_at: str               # ISO 8601, UTC
+    documents: list[WorkspaceDocument]
+    chunks: int
