@@ -198,3 +198,27 @@ def test_dropped_connection_counts_as_busy(settings, monkeypatch):
     finally:
         server.close()
     assert len(connections) >= 2     # it was retried
+
+
+def test_conflict_check_sends_its_own_rules_and_reads_json(settings):
+    from google.genai import types
+
+    reply = ('[{"topic": "Attendance", "first": {"source": 1, "quote": "75%", "applies_to": "all", "value": "75%"},'
+             ' "second": {"source": 2, "quote": "80%", "applies_to": "all", "value": "80%"},'
+             ' "same_thing": true, "replaces": false}]')
+    client, seen = _generating_client(settings, reply, types.FinishReason.STOP)
+    (c,) = client.find_conflicts("How much?", "CONTEXT")
+    assert (c.first.source, c.second.value) == (1, "80%")
+    assert "NOT disagreements" in seen["config"].system_instruction
+    assert seen["config"].response_mime_type == "application/json"
+
+
+@pytest.mark.parametrize("text", [None, "", "[{\"topic\": \"Att"])
+def test_conflict_check_rejects_an_unreadable_reply(settings, text):
+    from google.genai import types
+
+    from app.llm import GenerationError
+
+    client, _ = _generating_client(settings, text, types.FinishReason.STOP)
+    with pytest.raises(GenerationError):
+        client.find_conflicts("How much?", "CONTEXT")

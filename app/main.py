@@ -188,7 +188,8 @@ def create_app(services: Services | None = None) -> FastAPI:
         services = workspaces(request).services_for(body.workspace)
         try:
             r = answer(body.question, body.mode, body.filters, services=services,
-                       debug=body.debug, use_cache=body.use_cache)
+                       debug=body.debug, use_cache=body.use_cache,
+                       check_conflicts=body.check_conflicts)
         except (UpstreamError, NotConfigured, DailyLimitReached) as e:
             saved = svc(request).settings.public_demo and body.workspace is None
             r = demo.saved_answer(body) if saved else None
@@ -197,7 +198,8 @@ def create_app(services: Services | None = None) -> FastAPI:
             request.state.log.update(saved=True, error=f"{type(e).__name__}: {e}")
             return r
         request.state.log.update(mode=r.mode, cache_hit=r.cache_hit, answerable=r.answerable,
-                                 citations=len(r.citations), latency_ms=r.latency_ms)
+                                 citations=len(r.citations), conflicts=len(r.conflicts),
+                                 latency_ms=r.latency_ms)
         return r
 
     @app.post("/search", response_model=RetrievalResult, dependencies=[Depends(limit_rate)])

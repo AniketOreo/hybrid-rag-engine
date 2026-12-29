@@ -73,6 +73,7 @@ Invoke-RestMethod -Method Post http://localhost:8000/query -ContentType "applica
 - **Citations:** the answer carries markers like `[1]`. Each one is matched to the chunk that was sent and returned with its document, section and a snippet. Markers for sources that were never sent are removed. This shows where a claim is said to come from; whether the source really supports it is measured by the faithfulness score.
 - **"I don't know":** if the sources don't hold the answer, the reply is a fixed sentence and `answerable` is `false`. If nothing is retrieved, Gemini isn't asked to write an answer.
 - **Missing citations:** Gemini occasionally forgets them, so an uncited answer is requested once more. If it is still uncited, the response says so in `notes`.
+- **Sources that disagree:** with `"check_conflicts": true`, a second Gemini call compares the retrieved sources (`app/conflicts.py`), because an answer can cite one side and never mention the other. A disagreement is returned in `conflicts` only if both quotes really are in the sources, come from two different documents and give different values for the same thing. A notice that says it extends or replaces an older one is not a disagreement. The check runs while the answer is being written. It is off by default, runs only when more than one document was found, and if it fails the answer is still returned, with a line in `notes`.
 - **No half answers:** a reply cut off by the token limit, or an empty one, is an error (HTTP 502).
 - **Timings:** `latency_ms` reports every stage. `debug: true` adds the full retrieval trace.
 
@@ -103,7 +104,7 @@ Start it with `uvicorn app.main:app` and open `http://localhost:8000/docs` for i
 
 | Endpoint | Purpose |
 |----------|---------|
-| `POST /query` | Ask a question, get a cited answer (`mode`, `filters`, `use_cache`, `debug`) |
+| `POST /query` | Ask a question, get a cited answer (`mode`, `filters`, `use_cache`, `check_conflicts`, `debug`) |
 | `POST /search` | Retrieval only |
 | `POST /ingest` | Load or replace documents (needs `X-Admin-Key` when `ADMIN_KEY` is set) |
 | `POST /workspaces` | Upload a few files into a temporary workspace of your own (`WORKSPACES_ENABLED`) |

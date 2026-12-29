@@ -132,9 +132,27 @@ class Citation(BaseModel):
     snippet: str
 
 
+class ConflictSide(BaseModel):
+    """What one of two disagreeing sources says. It may be a source the answer doesn't cite."""
+    n: int                 # the source's number, the same as in the answer's [n] markers
+    chunk_id: str
+    doc_id: str
+    source: str
+    section: str
+    value: str             # e.g. "80%"
+    quote: str             # the sentence that says so, checked to be in the source
+
+
+class Conflict(BaseModel):
+    topic: str             # e.g. "Minimum attendance"
+    sides: list[ConflictSide]   # always two, from different documents
+
+
 class QueryRequest(SearchRequest):
     """Same inputs as /search, plus use_cache. debug also skips the cache."""
     use_cache: bool = True
+    check_conflicts: bool = Field(default=False, description=
+                                  "Also report sources that disagree. Costs a second Gemini call.")
 
 
 class QueryResponse(BaseModel):
@@ -145,6 +163,7 @@ class QueryResponse(BaseModel):
     mode: Mode
     latency_ms: dict[str, float]     # per stage, plus total
     notes: list[str] = Field(default_factory=list)
+    conflicts: list[Conflict] = Field(default_factory=list)   # only with check_conflicts
     trace: RetrievalResult | None = None   # debug only
     saved_at: str | None = None      # set when this is a stored example, not a live answer
 

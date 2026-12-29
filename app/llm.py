@@ -9,8 +9,10 @@ from typing import Callable, Protocol, TypeVar
 
 import httpx2
 import numpy as np
+from pydantic import TypeAdapter, ValidationError
 
 from app.config import Settings
+from app.conflicts import CONFLICT_PROMPT, FoundConflict
 from app.errors import GenerationError, NotConfigured, UpstreamBusy, UpstreamError
 from app.prompts import SYSTEM_PROMPT, build_prompt
 
@@ -18,6 +20,7 @@ log = logging.getLogger(__name__)
 T = TypeVar("T")
 
 RETRYABLE_STATUS = {429, 500, 503}
+CONFLICTS = TypeAdapter(list[FoundConflict])
 
 
 class Embedder(Protocol):
@@ -26,6 +29,7 @@ class Embedder(Protocol):
 
 class LLM(Embedder, Protocol):
     def generate(self, question: str, context: str) -> str: ...
+    def find_conflicts(self, question: str, context: str) -> list[FoundConflict]: ...
 
 
 def normalize(values) -> list[float]:
@@ -143,3 +147,20 @@ class GeminiClient:
         if not text or reason == types.FinishReason.MAX_TOKENS:
             raise GenerationError(f"incomplete answer from {self.s.gen_model} ({reason})")
         return text
+
+    def find_conflicts(self, question: str, context: str) -> list[FoundConflict]:
+        """Sources that seem to disagree. Unchecked: see conflicts.verified."""
+        from google.genai import types
+
+        config = types.GenerateContentConfig(
+            system_instruction=CONFLICT_PROMPT, temperature=0,
+            max_output_tokens=self.s.max_output_tokens,
+            response_mime_type="application/json", response_schema=list[FoundConflict])
+        # the answer is already written, so the user shouldn't wait long for this extra
+        resp = self.call(lambda: self.client.models.generate_content(
+            model=self.s.gen_model, contents=build_prompt(question, context), config=config),
+            max_delay=2.0)
+        try:
+            return CONFLICTS.validate_json(resp.text or "")
+        except ValidationError as exc:
+            raise GenerationError(f"unreadable conflict check from {self.s.gen_model}") from exc

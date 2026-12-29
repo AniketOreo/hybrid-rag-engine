@@ -17,6 +17,8 @@ class FakeLLM:
         self.dim = dim
         self.reply = reply
         self.generate_calls: list[tuple[str, str]] = []
+        self.conflicts: list = []           # what find_conflicts returns
+        self.conflict_calls = 0
         self.embed_calls: list[tuple[int, str]] = []
 
     def embed(self, texts: list[str], task_type: str) -> list[list[float]]:
@@ -32,6 +34,10 @@ class FakeLLM:
     def generate(self, question: str, context: str) -> str:
         self.generate_calls.append((question, context))
         return self.reply
+
+    def find_conflicts(self, question: str, context: str) -> list:
+        self.conflict_calls += 1
+        return self.conflicts
 
 
 class FakeReranker:

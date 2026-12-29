@@ -17,8 +17,9 @@ import uuid
 from qdrant_client import QdrantClient, models
 
 from app.config import Settings
+from app.conflicts import CONFLICT_PROMPT
 from app.prompts import SYSTEM_PROMPT
-from app.schemas import Citation, Mode, QueryResponse
+from app.schemas import Citation, Conflict, Mode, QueryResponse
 from app.sparse import TOKEN
 from app.store import get_meta
 
@@ -42,7 +43,8 @@ def specifics(question: str) -> set[str]:
             if t in CONTRAST or "_" in t or any(ch.isdigit() for ch in t)}
 
 
-def cache_key(client: QdrantClient, s: Settings, mode: Mode, filters: dict | None) -> str:
+def cache_key(client: QdrantClient, s: Settings, mode: Mode, filters: dict | None,
+              check_conflicts: bool = False) -> str:
     """Everything besides the question that can change an answer, as one hash.
 
     Compute it before retrieval: if an ingest finishes while an answer is being written, the
@@ -52,6 +54,8 @@ def cache_key(client: QdrantClient, s: Settings, mode: Mode, filters: dict | Non
     parts = [norm, mode, get_meta(client, s).get("corpus_version", 0), SYSTEM_PROMPT,
              s.gen_model, s.embed_model, s.embed_dim, s.candidates_k, s.final_k, s.rrf_k,
              s.reranker_model if mode == "hybrid_rerank" else None]
+    if check_conflicts:     # a plain answer was never checked, so it can't be reused for this
+        parts.append(CONFLICT_PROMPT)
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:32]
 
 
@@ -81,6 +85,7 @@ def store(client: QdrantClient, s: Settings, key: str, question: str, vector: li
         id=str(uuid.uuid5(NAMESPACE, f"{key}:{question.lower()}")), vector=vector,
         payload={"key": key, "question": question, "answer": response.answer,
                  "citations": [c.model_dump() for c in response.citations],
+                 "conflicts": [c.model_dump() for c in response.conflicts],
                  "created_at": time.time()})])
 
 
@@ -88,6 +93,7 @@ def from_payload(payload: dict, similarity: float, mode: Mode,
                  latency: dict[str, float]) -> QueryResponse:
     return QueryResponse(answer=payload["answer"], answerable=True, cache_hit=True, mode=mode,
                          citations=[Citation(**c) for c in payload["citations"]],
+                         conflicts=[Conflict(**c) for c in payload.get("conflicts", [])],
                          latency_ms=latency,
                          notes=[f"reused an earlier answer (similarity {similarity:.3f})"])
 
